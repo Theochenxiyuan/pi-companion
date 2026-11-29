@@ -330,9 +330,12 @@ describe('desktop bridge protocol contract', () => {
     expect(monitorXaml).not.toContain('TargetName="TaskStatusDot" Property="Visibility"')
     expect(monitorXaml).not.toContain('MonitorTaskSelectorContextMenu')
     expect(monitorCode).toContain('private const int RecentTaskChoiceLimit = 5;')
-    expect(monitorCode).toContain('_coordinator.RecentTasks')
-    expect(monitorCode).toContain('.Take(RecentTaskChoiceLimit)')
-    expect(monitorCode).not.toContain('_coordinator.ActiveTasks')
+    const buildTaskChoices = monitorCode.match(
+      /private IReadOnlyList<MonitorTaskChoice> BuildTaskChoices\(\)[\s\S]*?private MonitorTaskChoice CreateTaskChoice/u,
+    )?.[0]
+    expect(buildTaskChoices).toContain('_coordinator.RecentTasks')
+    expect(buildTaskChoices).toContain('.Take(RecentTaskChoiceLimit)')
+    expect(buildTaskChoices).not.toContain('_coordinator.ActiveTasks')
     expect(monitorCode).toContain('_coordinator.SelectTask(taskId);')
     expect(monitorCode).toContain('DispatcherPriority.Input')
     expect(monitorCode).toContain('TaskPickerPopup.IsOpen = true')
@@ -344,9 +347,9 @@ describe('desktop bridge protocol contract', () => {
     expect(monitorCode).toContain('TaskPickerPopup.CustomPopupPlacementCallback = PlaceTaskPicker')
     expect(monitorCode).toContain('selectedIndex * TaskPickerRowHeight')
     expect(monitorCode).toContain('(targetSize.Width - popupSize.Width) / 2')
-    expect(monitorCode).toContain('AlignTaskPickerWithoutScreenClamping()')
+    expect(monitorCode).toContain('AlignTaskPickerWithinWorkArea()')
     expect(monitorCode).toContain('target.PointToScreen(')
-    expect(monitorCode).toContain('SetWindowPos(')
+    expect(monitorCode).toContain('WindowPlacementService.PositionPopupWithinWorkArea(')
     expect(monitorCode).toContain('TaskPickerWheelThreshold = 120')
     expect(monitorCode).toContain('TaskPickerWheelThrottleMilliseconds = 90')
     expect(monitorCode).toContain('MoveTaskPickerSelection(direction)')

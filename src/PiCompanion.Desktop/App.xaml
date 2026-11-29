@@ -172,6 +172,7 @@
             <Setter Property="Padding" Value="12,9" />
             <Setter Property="MinHeight" Value="40" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBox">
@@ -268,6 +269,7 @@
                                             <Grid>
                                                 <TextBox x:Name="PopupSearchBox"
                                                          Style="{StaticResource ComboBoxSearchTextBox}"
+                                                         AutomationProperties.Name="搜索模型或 Provider"
                                                          Padding="9,7"
                                                          FontSize="{StaticResource TypographySizeBodySmall}" />
                                                 <TextBlock Margin="10,0"
@@ -309,6 +311,12 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="Tag" Value="Searchable">
                                 <Setter TargetName="PopupSearchHost" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="DropDownToggle" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="DropDownToggle" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />

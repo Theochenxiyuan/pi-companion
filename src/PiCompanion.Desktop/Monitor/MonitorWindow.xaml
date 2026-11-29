@@ -20,6 +20,7 @@
         Deactivated="OnDeactivated"
         PreviewMouseDown="OnPreviewMouseDown"
         PreviewMouseUp="OnPreviewMouseUp"
+        PreviewKeyDown="OnMonitorPreviewKeyDown"
         Closing="OnClosing">
     <Window.Resources>
         <ContextMenu x:Key="MonitorContextMenu"
@@ -72,11 +73,24 @@
                         </Setter.Value>
                     </Setter>
                 </Style>
+                <Style TargetType="Separator">
+                    <Setter Property="Height" Value="1" />
+                    <Setter Property="Margin" Value="8,4" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Separator">
+                                <Border Height="1"
+                                        Background="{DynamicResource StrokeBrush}"
+                                        SnapsToDevicePixels="True" />
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
             </ContextMenu.Resources>
             <MenuItem Header="新建任务" Click="OnNewTaskClick" />
             <MenuItem Header="隐藏任务监视器" Click="OnHideClick" />
+            <Separator />
             <MenuItem Header="退出 Pi Companion"
-                      Margin="0,3,0,0"
                       Foreground="{DynamicResource DangerBrush}"
                       Click="OnExitClick" />
         </ContextMenu>
@@ -91,6 +105,7 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedFocusVisual}" />
             <Setter Property="ToolTip" Value="滚动或点击切换任务" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -104,6 +119,9 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TitleBorder" Property="Background" Value="{DynamicResource MonitorTitleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="TitleBorder" Property="Background" Value="{DynamicResource MonitorTitleHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -122,7 +140,6 @@
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -250,6 +267,7 @@
                                 <TextBlock x:Name="HeaderTitle" Text="Pi Companion" FontSize="{StaticResource TypographySizeBody}" FontWeight="{StaticResource TypographyWeightSemibold}"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="HeaderStatus" Text="准备就绪" Margin="0,3,0,0"
+                                           AutomationProperties.LiveSetting="Polite"
                                            FontSize="{StaticResource TypographySizeCaption}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
@@ -313,6 +331,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0" Margin="0,0,0,12" Padding="12,10" Background="{DynamicResource RaisedBrush}"
@@ -341,8 +360,10 @@
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="ActivityPanelTitle" Text="正在执行" FontSize="{StaticResource TypographySizeBodySmall}" FontWeight="{StaticResource TypographyWeightSemibold}" />
                             <TextBlock x:Name="ActivityStatusText" Grid.Row="1" Margin="0,5,0,0" Text="等待任务"
+                                       AutomationProperties.LiveSetting="Polite"
                                        TextWrapping="Wrap" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextMutedBrush}" />
                             <ListBox x:Name="ActivityList" Grid.Row="2" Margin="0,10,0,0"
+                                     AutomationProperties.Name="任务活动记录"
                                      Background="Transparent" BorderThickness="0"
                                      Foreground="{DynamicResource TextSecondaryBrush}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -386,12 +407,13 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="InteractionTitle" Text="Agent 请求权限"
+                                           AutomationProperties.LiveSetting="Assertive"
                                            VerticalAlignment="Center"
                                            FontWeight="{StaticResource TypographyWeightSemibold}"
                                            FontSize="{StaticResource TypographySizeBody}" />
                                 <Button x:Name="CopyInteractionButton" Grid.Column="1"
                                         Content="复制详情" Style="{StaticResource GhostButton}"
-                                        Focusable="False" Padding="6,3"
+                                        Padding="6,3"
                                         Click="OnCopyInteractionClick" />
                             </Grid>
                             <ScrollViewer Grid.Row="1" MaxHeight="180" Margin="0,7,0,13"
@@ -403,12 +425,12 @@
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </ScrollViewer>
                             <WrapPanel x:Name="ApprovalActions" Grid.Row="2" HorizontalAlignment="Right">
-                                <Button Content="拒绝" Style="{StaticResource SecondaryButton}" Focusable="False"
+                                <Button x:Name="RejectInteractionButton" Content="拒绝" Style="{StaticResource SecondaryButton}"
                                         Padding="12,7" Margin="4,4,0,0" Click="OnRejectClick" />
-                                <Button Content="本任务内允许同类操作" Style="{StaticResource SecondaryButton}"
-                                        Focusable="False" Padding="12,7" Margin="4,4,0,0"
+                                <Button x:Name="ApproveTaskInteractionButton" Content="本任务内允许同类操作" Style="{StaticResource SecondaryButton}"
+                                        Padding="12,7" Margin="4,4,0,0"
                                         Click="OnApproveTaskClick" />
-                                <Button Content="允许一次" Focusable="False" Padding="12,7" Margin="4,4,0,0"
+                                <Button x:Name="ApproveOnceInteractionButton" Content="允许一次" Padding="12,7" Margin="4,4,0,0"
                                         Click="OnApproveClick" />
                             </WrapPanel>
                             <Grid x:Name="AnswerActions" Grid.Row="2" Visibility="Collapsed">
@@ -421,13 +443,14 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="InteractionResponseTextBox"
                                          Style="{StaticResource MonitorGrowingTextBox}"
+                                         AutomationProperties.Name="输入回答"
                                          PreviewKeyDown="OnMonitorInputPreviewKeyDown"
                                          FontSize="{StaticResource TypographySizeBodySmall}" />
-                                <Button Grid.Column="2" Content="取消" Style="{StaticResource SecondaryButton}"
+                                <Button x:Name="CancelAnswerInteractionButton" Grid.Column="2" Content="取消" Style="{StaticResource SecondaryButton}"
                                         Height="40" VerticalAlignment="Center"
-                                        Focusable="False" Padding="12,8" Click="OnCancelInteractionClick" />
-                                <Button Grid.Column="4" Content="回答" Height="40"
-                                        Focusable="False" Padding="12,8"
+                                        Padding="12,8" Click="OnCancelInteractionClick" />
+                                <Button x:Name="AnswerInteractionButton" Grid.Column="4" Content="回答" Height="40"
+                                        Padding="12,8"
                                         VerticalAlignment="Center"
                                         Click="OnAnswerClick" />
                             </Grid>
@@ -441,17 +464,20 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <ComboBox x:Name="InteractionOptionsComboBox" Padding="8,6"
+                                              DisplayMemberPath="Label"
+                                              AutomationProperties.Name="选择回答选项"
                                               FontSize="{StaticResource TypographySizeBodySmall}"
                                               SelectionChanged="OnInteractionOptionChanged" />
-                                    <Button Grid.Column="2" Content="取消" Style="{StaticResource SecondaryButton}"
+                                    <Button x:Name="CancelSelectInteractionButton" Grid.Column="2" Content="取消" Style="{StaticResource SecondaryButton}"
                                             Height="40" VerticalAlignment="Center"
-                                            Focusable="False" Padding="12,8" Click="OnCancelInteractionClick" />
+                                            Padding="12,8" Click="OnCancelInteractionClick" />
                                     <Button x:Name="SelectAnswerButton" Grid.Column="4" Content="选择"
                                             Height="40" VerticalAlignment="Center"
-                                            Focusable="False" Padding="12,8" Click="OnSelectAnswerClick" />
+                                            Padding="12,8" Click="OnSelectAnswerClick" />
                                 </Grid>
                                 <TextBox x:Name="InteractionCustomResponseTextBox" Margin="0,8,0,0"
                                          Style="{StaticResource MonitorGrowingTextBox}"
+                                         AutomationProperties.Name="输入自定义回答"
                                          PreviewKeyDown="OnMonitorInputPreviewKeyDown"
                                          FontSize="{StaticResource TypographySizeBodySmall}"
                                          Visibility="Collapsed" />
@@ -583,7 +609,40 @@
                     </Border>
                 </Grid>
 
-                <Grid x:Name="DirectionPanel" Grid.Row="2" Margin="0,12,0,0">
+                <Border x:Name="MonitorErrorBanner"
+                        Grid.Row="2"
+                        Margin="0,10,0,0"
+                        Padding="10,7"
+                        Background="{DynamicResource DangerSurfaceBrush}"
+                        BorderBrush="{DynamicResource DangerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="MonitorErrorText"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Assertive"
+                                   FontSize="{StaticResource TypographySizeCaption}"
+                                   Foreground="{DynamicResource DangerBrush}" />
+                        <Button x:Name="DismissErrorButton"
+                                Grid.Column="1"
+                                Content="×"
+                                Style="{StaticResource GhostButton}"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip="关闭错误提示"
+                                AutomationProperties.Name="关闭错误提示"
+                                Click="OnDismissErrorClick" />
+                    </Grid>
+                </Border>
+
+                <Grid x:Name="DirectionPanel" Grid.Row="3" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="8" />
@@ -592,6 +651,7 @@
                     <Grid>
                         <TextBox x:Name="DirectionTextBox"
                                  Style="{StaticResource MonitorGrowingTextBox}"
+                                 AutomationProperties.Name="继续或调整任务"
                                  FontSize="{StaticResource TypographySizeBodySmall}"
                                  PreviewKeyDown="OnMonitorInputPreviewKeyDown"
                                  TextChanged="OnDirectionTextChanged" />
@@ -626,6 +686,7 @@
                                                Foreground="{DynamicResource TextMutedBrush}" />
                                     <ListBox x:Name="SkillSuggestionList"
                                              MaxHeight="206"
+                                             AutomationProperties.Name="可用技能建议"
                                              Background="Transparent"
                                              BorderThickness="0"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -666,15 +727,15 @@
                             </Border>
                         </Popup>
                     </Grid>
-                    <Button Grid.Column="2" x:Name="DirectionButton" Content="发送新一轮" Focusable="False"
+                    <Button Grid.Column="2" x:Name="DirectionButton" Content="发送新一轮"
                             VerticalAlignment="Center"
                             Padding="12,8" Click="OnDirectionClick" />
                 </Grid>
 
-                <Grid Grid.Row="3" Margin="0,12,0,0">
+                <Grid Grid.Row="4" Margin="0,12,0,0">
                     <Button x:Name="OpenCurrentTaskButton" Content="打开当前任务 ↗" Style="{StaticResource GhostButton}"
                             HorizontalAlignment="Right"
-                            Focusable="False" Click="OnOpenChatClick" />
+                            Click="OnOpenChatClick" />
                 </Grid>
             </Grid>
         </Grid>
@@ -698,6 +759,7 @@
                 <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.44" Color="{StaticResource ColorShadow}" />
             </Border.Effect>
             <ListBox x:Name="TaskPickerList"
+                     AutomationProperties.Name="切换任务列表"
                      Background="Transparent"
                      BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"

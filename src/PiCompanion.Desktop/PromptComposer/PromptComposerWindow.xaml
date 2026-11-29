@@ -320,7 +320,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="任务描述"
+                        <TextBlock x:Name="PromptLabel"
+                                   Text="任务描述"
                                    VerticalAlignment="Center"
                                    FontSize="{StaticResource TypographySizeCaption}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -356,6 +357,7 @@
                                     <Grid DockPanel.Dock="Top" Margin="4,3,4,7">
                                         <TextBox x:Name="TaskTemplateSearchBox"
                                                  Style="{StaticResource ComboBoxSearchTextBox}"
+                                                 AutomationProperties.Name="搜索任务模板"
                                                  Padding="9,7"
                                                  FontSize="{StaticResource TypographySizeBodySmall}"
                                                  TextChanged="OnTaskTemplateSearchTextChanged"
@@ -381,6 +383,7 @@
                                     <Grid>
                                         <ListBox x:Name="TaskTemplateList"
                                                  MaxHeight="292"
+                                                 AutomationProperties.Name="任务模板列表"
                                                  Background="Transparent"
                                                  BorderThickness="0"
                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -488,6 +491,8 @@
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=PromptLabel}"
+                                 AutomationProperties.Name="任务描述"
                                  FontSize="{StaticResource TypographySizeBody}"
                                  MinHeight="72"
                                  Text="" />
@@ -516,6 +521,7 @@
                                                Foreground="{DynamicResource TextMutedBrush}" />
                                     <ListBox x:Name="SkillSuggestionList"
                                              MaxHeight="228"
+                                             AutomationProperties.Name="可用技能建议"
                                              Background="Transparent"
                                              BorderThickness="0"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -567,11 +573,13 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="模型" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="ModelLabel" Text="模型" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <Grid Margin="0,7,0,0">
                             <ComboBox x:Name="ModelComboBox"
                                       Tag="Searchable"
                                       SelectedValuePath="Reference"
+                                      AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}"
+                                      AutomationProperties.Name="模型"
                                       DropDownOpened="OnModelDropDownOpened"
                                       DropDownClosed="OnModelDropDownClosed"
                                       SelectionChanged="OnModelSelectionChanged">
@@ -611,9 +619,11 @@
                         </Grid>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="推理等级" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="ThinkingLabel" Text="推理等级" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <Grid Margin="0,7,0,0">
-                            <ComboBox x:Name="ThinkingComboBox" />
+                            <ComboBox x:Name="ThinkingComboBox"
+                                      AutomationProperties.LabeledBy="{Binding ElementName=ThinkingLabel}"
+                                      AutomationProperties.Name="推理等级" />
                             <TextBlock x:Name="ThinkingPlaceholderText"
                                        Margin="11,0,30,0"
                                        VerticalAlignment="Center"
@@ -624,9 +634,11 @@
                         </Grid>
                     </StackPanel>
                     <StackPanel Grid.Column="4">
-                        <TextBlock Text="权限" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="PermissionLabel" Text="权限" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox x:Name="PermissionComboBox"
                                   Margin="0,7,0,0"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=PermissionLabel}"
+                                  AutomationProperties.Name="权限"
                                   SelectionChanged="OnPermissionSelectionChanged">
                             <ComboBoxItem Content="只读" Tag="read-only" />
                             <ComboBoxItem Content="标准访问"
@@ -658,16 +670,41 @@
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=ValidationText}" Value="">
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Text, ElementName=ValidationText}" Value="" />
+                                                <Condition Binding="{Binding Visibility, ElementName=StartPendingIndicator}" Value="Collapsed" />
+                                            </MultiDataTrigger.Conditions>
                                             <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
+                                        </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                        <StackPanel x:Name="StartPendingIndicator"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                            <Control Width="14"
+                                     Height="14"
+                                     VerticalAlignment="Center"
+                                     Style="{StaticResource LoadingSpinner}">
+                                <Control.RenderTransform>
+                                    <RotateTransform x:Name="StartPendingSpinnerRotate" CenterX="7" CenterY="7" />
+                                </Control.RenderTransform>
+                            </Control>
+                            <TextBlock x:Name="StartPendingText"
+                                       Margin="7,0,0,0"
+                                       Text="正在启动任务…"
+                                       VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       FontSize="{StaticResource TypographySizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
                         <TextBlock x:Name="ValidationText"
                                    VerticalAlignment="Center"
                                    TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Assertive"
                                    FontSize="{StaticResource TypographySizeCaption}"
                                    Foreground="{DynamicResource DangerBrush}" />
                     </Grid>
@@ -688,6 +725,7 @@
                    VerticalAlignment="Bottom"
                    Cursor="SizeNWSE"
                    Panel.ZIndex="10"
+                   AutomationProperties.Name="调整窗口大小"
                    DragDelta="OnResizeGripDragDelta">
                 <Thumb.Template>
                     <ControlTemplate TargetType="Thumb">
@@ -706,6 +744,7 @@
                     Grid.RowSpan="2"
                     Panel.ZIndex="110"
                     KeyboardNavigation.TabNavigation="Cycle"
+                    AutomationProperties.Name="是否信任此工作区？"
                     Background="{DynamicResource GlassPanelBrush}"
                     CornerRadius="13"
                     Visibility="Collapsed">
@@ -779,6 +818,8 @@
             <Border x:Name="FullAccessConfirmationOverlay"
                     Grid.RowSpan="2"
                     Panel.ZIndex="100"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    AutomationProperties.Name="启用完全访问？"
                     Background="{DynamicResource GlassPanelBrush}"
                     CornerRadius="13"
                     Visibility="Collapsed">
@@ -829,14 +870,16 @@
                         <WrapPanel Margin="0,14,0,0"
                                    HorizontalAlignment="Right"
                                    Orientation="Horizontal">
-                            <Button Content="取消"
+                            <Button x:Name="FullAccessCancelButton"
+                                    Content="取消"
                                     Style="{StaticResource SecondaryButton}"
                                     Margin="8,6,0,0"
                                     Click="OnCancelFullAccessClick" />
-                            <Button Content="启用完全访问"
-                                    Margin="8,6,0,0"
+                            <Button x:Name="FullAccessConfirmButton"
+                                    Content="启用完全访问"
                                     Background="{DynamicResource DangerBrush}"
                                     Foreground="{DynamicResource TextInverseBrush}"
+                                    Margin="8,6,0,0"
                                     Click="OnConfirmFullAccessClick" />
                         </WrapPanel>
                     </StackPanel>

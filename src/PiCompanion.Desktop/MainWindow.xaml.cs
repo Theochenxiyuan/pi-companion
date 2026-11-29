@@ -83,7 +83,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _piOAuthLoginCancellation;
     private string? _piOAuthLoginProviderId;
     private PiConfigurationSnapshot _piConfigurationSnapshot =
-        PiConfigurationSnapshot.Unavailable("正在读取 Pi Provider 与模型目录…");
+        PiConfigurationSnapshot.Unavailable(
+            DesktopLocalizer.Text("正在读取 Pi Provider 与模型目录…", "Loading Pi providers and model catalog…"));
 
     internal MainWindow(
         TaskCoordinator coordinator,
@@ -123,6 +124,26 @@ public partial class MainWindow : Window
     }
 
     public bool AllowClose { get; set; }
+
+    public void RefreshLocalization()
+    {
+        DesktopLocalizer.Apply(this);
+        System.Windows.Automation.AutomationProperties.SetName(
+            ChatWebView,
+            DesktopLocalizer.Text("智能体对话", "Agent Chat"));
+        if (_loadingErrorDetail is not null && LoadingPanel.Visibility == Visibility.Visible)
+        {
+            CopyLoadingErrorButton.Content = DesktopLocalizer.Text("复制错误信息", "Copy error details");
+        }
+
+        if (!_piConfigurationSnapshot.Available &&
+            _piConfigurationSnapshot.Models.Count == 0 &&
+            _piConfigurationSnapshot.Providers.Count == 0)
+        {
+            _piConfigurationSnapshot = PiConfigurationSnapshot.Unavailable(
+                DesktopLocalizer.Text("正在读取 Pi Provider 与模型目录…", "Loading Pi providers and model catalog…"));
+        }
+    }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -197,7 +218,12 @@ public partial class MainWindow : Window
                 ShowAndActivate();
                 if (_bridgeReady)
                 {
-                    PostMessage("BridgeError", new { message = "当前任务仍在运行，不能切换工作目录。" });
+                    PostMessage("BridgeError", new
+                    {
+                        message = DesktopLocalizer.Text(
+                            "当前任务仍在运行，不能切换工作目录。",
+                            "The current task is still running; cannot switch working directory."),
+                    });
                 }
 
                 return;
@@ -234,7 +260,7 @@ public partial class MainWindow : Window
         {
             if (_bridgeReady)
             {
-                PostMessage("BridgeError", new { message = exception.Message });
+                PostMessage("BridgeError", new { message = DesktopLocalizer.Text(exception.Message) });
             }
         }
     }

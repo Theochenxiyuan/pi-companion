@@ -184,7 +184,8 @@ describe('Monitor expand and collapse behavior', () => {
     expect(growingTextBoxStyle).not.toContain('Margin="{TemplateBinding Padding}"')
     expect(monitorView.split('Style="{StaticResource MonitorGrowingTextBox}"')).toHaveLength(4)
     expect(monitorView.split('PreviewKeyDown="OnMonitorInputPreviewKeyDown"')).toHaveLength(4)
-    expect(monitorView).toContain('x:Name="DirectionButton" Content="发送新一轮" Focusable="False"')
+    expect(monitorView).toContain('x:Name="DirectionButton" Content="发送新一轮"')
+    expect(monitorView).not.toContain('x:Name="DirectionButton" Content="发送新一轮" Focusable="False"')
     expect(monitorView.match(/Height="40" VerticalAlignment="Center"/gu)?.length).toBeGreaterThanOrEqual(3)
     expect(monitorCode).toContain('(Keyboard.Modifiers & ModifierKeys.Control) == 0')
     expect(monitorCode).toContain('await SubmitDirectionAsync();')
@@ -268,7 +269,7 @@ describe('Monitor expand and collapse behavior', () => {
   })
 
   it('scopes Monitor status text to the current or latest run', () => {
-    expect(monitorCode).toContain('HeaderStatus.Text = MonitorRunStatus(projection.Status)')
+    expect(monitorCode).toContain('UpdateHeaderStatus(MonitorRunStatus(projection.Status))')
     expect(monitorCode).toContain('$"当前一轮 · {localized}"')
     expect(monitorCode).toContain('$"最近一轮：{localized}"')
     expect(monitorCode).toContain('$"Latest: {localized}"')
@@ -446,5 +447,42 @@ describe('Monitor expand and collapse behavior', () => {
     expect(monitorView).toContain('x:Name="InteractionCustomResponseTextBox"')
     expect(monitorView).toContain('SelectionChanged="OnInteractionOptionChanged"')
     expect(monitorCode).toContain('InteractionCustomResponseTextBox.Visibility = isCustomAnswer')
+  })
+
+  it('keeps Monitor actions keyboard-focusable with Escape collapse and focus visuals', () => {
+    const iconButtonStyle = monitorView.match(
+      /<Style x:Key="MonitorIconButton"[\s\S]*?<\/Style>/u,
+    )?.[0]
+    const titleSelectorStyle = monitorView.match(
+      /<Style x:Key="MonitorTitleSelectorButton"[\s\S]*?<\/Style>/u,
+    )?.[0]
+    const activatedHandler = monitorCode.match(
+      /private void OnActivated[\s\S]*?private void OnMonitorPreviewKeyDown/u,
+    )?.[0]
+    const mainWindowCode = source('../../PiCompanion.Desktop/MainWindow.xaml.cs')
+    const desktopShellCode = source('../../PiCompanion.Desktop/Shell/DesktopShell.cs')
+
+    expect(iconButtonStyle).not.toContain('Focusable="False"')
+    expect(monitorView).not.toMatch(/<Button[^>]*Focusable="False"/u)
+    expect(activatedHandler).not.toContain('ClearInputFocus()')
+    expect(monitorView).toContain('PreviewKeyDown="OnMonitorPreviewKeyDown"')
+    expect(monitorCode).toContain('if (e.Key != Key.Escape)')
+    expect(titleSelectorStyle).toContain('FocusVisualStyle')
+    expect(titleSelectorStyle).toContain('Property="IsKeyboardFocused"')
+    expect(appView).toContain('<Setter Property="FocusVisualStyle" Value="{StaticResource RoundedFocusVisual}" />')
+    expect(monitorView).toContain('AutomationProperties.LiveSetting="Polite"')
+    expect(monitorView).toContain('AutomationProperties.LiveSetting="Assertive"')
+    expect(monitorView).toContain('x:Name="MonitorErrorBanner"')
+    expect(monitorCode).toContain('MonitorErrorBanner.Visibility = Visibility.Visible;')
+    expect(monitorCode).not.toMatch(/ShowInlineError[\s\S]*?InteractionPrompt\.Text = message/u)
+    expect(monitorCode).toContain('_isInteractionRequestPending')
+    expect(monitorCode).toContain('_isDirectionRequestPending')
+    expect(monitorCode).toContain('_copyResetTimer')
+    expect(monitorView).toMatch(/<MenuItem Header="隐藏任务监视器"[\s\S]*?<Separator \/>[\s\S]*?<MenuItem Header="退出 Pi Companion"/u)
+    expect(monitorCode).toContain('_coordinator.ActiveTasks.Count')
+    expect(desktopLocalizer).toContain('AutomationProperties.NameProperty')
+    expect(desktopLocalizer).toContain('if (root is Popup { Child: { } popupChild })')
+    expect(mainWindowCode).toContain('public void RefreshLocalization()')
+    expect(desktopShellCode).toContain('_chatWindow.RefreshLocalization();')
   })
 })

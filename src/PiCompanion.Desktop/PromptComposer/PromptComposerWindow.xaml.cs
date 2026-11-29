@@ -8,6 +8,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using PiCompanion.Application.Demo;
 using PiCompanion.Application.PiRpc;
@@ -42,6 +44,7 @@ public partial class PromptComposerWindow : Window
     private readonly ICollectionView _modelView;
     private readonly ICollectionView _taskTemplateView;
     private bool _modelSearchActive;
+    private bool _modelSearchCancelled;
     private bool _allowModelSearchFocusExit;
     private bool _isPiConfigurationLoading;
     private bool _suppressPermissionSelectionChanged;
@@ -107,16 +110,7 @@ public partial class PromptComposerWindow : Window
 
     public async void ShowNearCursor()
     {
-        _skillCompletion.Invalidate();
-        WorkingDirectoryText.Text = Environment.CurrentDirectory;
-        Attachments.Clear();
-        RefreshTaskTemplates();
-        UpdateAttachmentState();
-        ValidationText.Text = string.Empty;
-        var initialSnapshot = _piConfiguration.CachedSnapshot ?? _piSnapshot;
-        _isPiConfigurationLoading = initialSnapshot.Models.Count == 0;
-        ApplyPiSnapshot(initialSnapshot, preserveSelection: false);
-        SelectDefaultPermissionMode(_settings.Current.Tasks.PermissionMode);
+        PrepareForShow(Environment.CurrentDirectory, []);
         ShowPlaceAndFocus(() => WindowPlacementService.PlaceNearCursor(this));
         SchedulePrewarm();
         await RefreshPiDefaultsAsync();
@@ -125,23 +119,8 @@ public partial class PromptComposerWindow : Window
 
     public async void ShowActivation(ExplorerActivationRequest request)
     {
-        _skillCompletion.Invalidate();
         var activation = ExplorerActivationValidator.Normalize(request);
-        WorkingDirectoryText.Text = activation.WorkingDirectory;
-        PromptTextBox.Text = string.Empty;
-        Attachments.Clear();
-        foreach (var selectedPath in activation.SelectedPaths)
-        {
-            Attachments.Add(CreateAttachment(selectedPath));
-        }
-
-        RefreshTaskTemplates();
-        UpdateAttachmentState();
-        ValidationText.Text = string.Empty;
-        var initialSnapshot = _piConfiguration.CachedSnapshot ?? _piSnapshot;
-        _isPiConfigurationLoading = initialSnapshot.Models.Count == 0;
-        ApplyPiSnapshot(initialSnapshot, preserveSelection: false);
-        SelectDefaultPermissionMode(_settings.Current.Tasks.PermissionMode);
+        PrepareForShow(activation.WorkingDirectory, activation.SelectedPaths);
         ShowPlaceAndFocus(() => WindowPlacementService.PlaceNearActivation(
             this,
             activation.CursorPosition,
@@ -149,6 +128,29 @@ public partial class PromptComposerWindow : Window
         SchedulePrewarm();
         await RefreshPiDefaultsAsync();
         SchedulePrewarm();
+    }
+
+    private void PrepareForShow(string workingDirectory, IReadOnlyList<string> selectedPaths)
+    {
+        _skillCompletion.Invalidate();
+        _pendingWorkspaceTrustDraft = null;
+        WorkspaceTrustConfirmationOverlay.Visibility = Visibility.Collapsed;
+        FullAccessConfirmationOverlay.Visibility = Visibility.Collapsed;
+        WorkingDirectoryText.Text = workingDirectory;
+        PromptTextBox.Text = string.Empty;
+        Attachments.Clear();
+        foreach (var selectedPath in selectedPaths)
+        {
+            Attachments.Add(CreateAttachment(selectedPath));
+        }
+
+        RefreshTaskTemplates();
+        UpdateAttachmentState();
+        SetValidationMessage(string.Empty);
+        var initialSnapshot = _piConfiguration.CachedSnapshot ?? _piSnapshot;
+        _isPiConfigurationLoading = initialSnapshot.Models.Count == 0;
+        ApplyPiSnapshot(initialSnapshot, preserveSelection: false);
+        SelectDefaultPermissionMode(_settings.Current.Tasks.PermissionMode);
     }
 
     private void ShowPlaceAndFocus(Action placeWindow)
@@ -222,7 +224,7 @@ public partial class PromptComposerWindow : Window
         }
         catch (InvalidOperationException exception)
         {
-            ValidationText.Text = exception.Message;
+            SetValidationMessage(DesktopLocalizer.Text(exception.Message));
         }
         finally
         {
@@ -245,6 +247,7 @@ public partial class PromptComposerWindow : Window
             DemoRunMode.InteractiveSuccess,
             attachments: draft.Attachments.Select(attachment => attachment.Path).ToArray(),
             permissionMode: draft.PermissionMode);
+        PromptTextBox.Text = string.Empty;
         Hide();
         _showMonitor();
     }
@@ -269,7 +272,7 @@ public partial class PromptComposerWindow : Window
         }
         catch (InvalidOperationException exception)
         {
-            ValidationText.Text = exception.Message;
+            SetValidationMessage(DesktopLocalizer.Text(exception.Message));
         }
         finally
         {
@@ -296,9 +299,38 @@ public partial class PromptComposerWindow : Window
     {
         _isStartPending = pending;
         StartTaskButton.IsEnabled = !pending;
+        StartTaskButton.Content = pending
+            ? DesktopLocalizer.Text("正在启动…", "Starting…")
+            : DesktopLocalizer.Text("开始任务  Ctrl+Enter", "Start task  Ctrl+Enter");
+        StartPendingIndicator.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceTrustCancelButton.IsEnabled = !pending;
         WorkspaceTrustDeclineButton.IsEnabled = !pending;
         WorkspaceTrustAcceptButton.IsEnabled = !pending;
+        UpdateStartPendingAnimation(pending);
+        if (pending)
+        {
+            AutomationAnnouncement.NotifyLiveRegion(StartPendingText);
+        }
+    }
+
+    private void UpdateStartPendingAnimation(bool pending)
+    {
+        StartPendingSpinnerRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        StartPendingSpinnerRotate.Angle = 0;
+        if (!pending ||
+            !_settings.Current.Monitor.AnimationsEnabled ||
+            !SystemParameters.ClientAreaAnimation)
+        {
+            return;
+        }
+
+        StartPendingSpinnerRotate.BeginAnimation(
+            RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900))
+            {
+                RepeatBehavior = RepeatBehavior.Forever,
+            },
+            HandoffBehavior.SnapshotAndReplace);
     }
 
     private void OnOpenChatClick(object sender, RoutedEventArgs e)
@@ -319,6 +351,7 @@ public partial class PromptComposerWindow : Window
             _coordinator.BeginNewTask();
         }
 
+        PromptTextBox.Text = string.Empty;
         Hide();
         _openChat(draft);
     }
@@ -529,22 +562,22 @@ public partial class PromptComposerWindow : Window
     private void ApplyTaskTemplate(PromptTemplateChoice template)
     {
         TaskTemplatePopup.IsOpen = false;
-        ValidationText.Text = string.Empty;
+        SetValidationMessage(string.Empty);
         PromptTextBox.Text = template.Prompt;
 
         if (!string.IsNullOrWhiteSpace(template.Model) && !SelectComboBoxValue(ModelComboBox, template.Model))
         {
-            ValidationText.Text = DesktopLocalizer.Text(
+            SetValidationMessage(DesktopLocalizer.Text(
                 "模板模型当前不可用，已保留现有模型。",
-                "The template model is currently unavailable; the existing model was kept.");
+                "The template model is currently unavailable; the existing model was kept."));
         }
 
         if (!string.IsNullOrWhiteSpace(template.ThinkingLevel) &&
             !SelectComboBoxValue(ThinkingComboBox, template.ThinkingLevel))
         {
-            ValidationText.Text = DesktopLocalizer.Text(
+            SetValidationMessage(DesktopLocalizer.Text(
                 "模板推理等级当前不可用，已使用模型的可用等级。",
-                "The template reasoning level is currently unavailable; an available model level was used.");
+                "The template reasoning level is currently unavailable; an available model level was used."));
         }
 
         if (!string.IsNullOrWhiteSpace(template.PermissionMode))
@@ -592,6 +625,31 @@ public partial class PromptComposerWindow : Window
             if (e.Key == Key.Escape)
             {
                 DismissFullAccessConfirmation();
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (e.Key == Key.Escape &&
+            (ModelComboBox.IsDropDownOpen || ThinkingComboBox.IsDropDownOpen || PermissionComboBox.IsDropDownOpen))
+        {
+            if (ModelComboBox.IsDropDownOpen)
+            {
+                _modelSearchCancelled = true;
+                _allowModelSearchFocusExit = true;
+                ModelComboBox.IsDropDownOpen = false;
+                ModelComboBox.Focus();
+            }
+            else if (ThinkingComboBox.IsDropDownOpen)
+            {
+                ThinkingComboBox.IsDropDownOpen = false;
+                ThinkingComboBox.Focus();
+            }
+            else if (PermissionComboBox.IsDropDownOpen)
+            {
+                PermissionComboBox.IsDropDownOpen = false;
+                PermissionComboBox.Focus();
             }
 
             e.Handled = true;
@@ -687,6 +745,18 @@ public partial class PromptComposerWindow : Window
         }
 
         FullAccessConfirmationOverlay.Visibility = Visibility.Visible;
+        _ = Keyboard.Focus(FullAccessCancelButton);
+        FullAccessCancelButton.Focus();
+        _ = Dispatcher.BeginInvoke(
+            DispatcherPriority.Input,
+            new Action(() =>
+            {
+                if (FullAccessConfirmationOverlay.Visibility == Visibility.Visible)
+                {
+                    _ = Keyboard.Focus(FullAccessCancelButton);
+                    FullAccessCancelButton.Focus();
+                }
+            }));
     }
 
     private void OnCancelFullAccessClick(object sender, RoutedEventArgs e) =>
@@ -730,13 +800,13 @@ public partial class PromptComposerWindow : Window
     {
         if (string.IsNullOrWhiteSpace(draft.Model))
         {
-            ValidationText.Text = _piSnapshot.Error ?? DesktopLocalizer.Text("Pi 没有可用的默认模型", "Pi has no available default model");
+            SetValidationMessage(_piSnapshot.Error ?? DesktopLocalizer.Text("Pi 没有可用的默认模型", "Pi has no available default model"));
             return false;
         }
 
         if (!Directory.Exists(draft.WorkingDirectory))
         {
-            ValidationText.Text = DesktopLocalizer.Text("工作目录不存在", "Working directory does not exist");
+            SetValidationMessage(DesktopLocalizer.Text("工作目录不存在", "Working directory does not exist"));
             return false;
         }
 
@@ -744,18 +814,27 @@ public partial class PromptComposerWindow : Window
             attachment => !File.Exists(attachment.Path) && !Directory.Exists(attachment.Path));
         if (unavailableAttachment is not null)
         {
-            ValidationText.Text = DesktopLocalizer.Text($"附件不可用：{unavailableAttachment.DisplayName}", $"Attachment unavailable: {unavailableAttachment.DisplayName}");
+            SetValidationMessage(DesktopLocalizer.Text($"附件不可用：{unavailableAttachment.DisplayName}", $"Attachment unavailable: {unavailableAttachment.DisplayName}"));
             return false;
         }
 
         if (requirePrompt && string.IsNullOrWhiteSpace(draft.Prompt))
         {
-            ValidationText.Text = DesktopLocalizer.Text("请输入任务内容", "Enter a task description");
+            SetValidationMessage(DesktopLocalizer.Text("请输入任务内容", "Enter a task description"));
             return false;
         }
 
-        ValidationText.Text = string.Empty;
+        SetValidationMessage(string.Empty);
         return true;
+    }
+
+    private void SetValidationMessage(string message)
+    {
+        ValidationText.Text = message;
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            AutomationAnnouncement.NotifyLiveRegion(ValidationText);
+        }
     }
 
     private void UpdateAttachmentState()
@@ -924,7 +1003,7 @@ public partial class PromptComposerWindow : Window
     private void OnModelSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var selected = GetComboBoxValue(ModelComboBox);
-        if (!string.IsNullOrWhiteSpace(selected))
+        if (!_modelSearchActive && !string.IsNullOrWhiteSpace(selected))
         {
             _modelSelectionBeforeSearch = selected;
         }
@@ -994,9 +1073,11 @@ public partial class PromptComposerWindow : Window
     {
         _modelSelectionBeforeSearch = GetComboBoxValue(ModelComboBox);
         _modelSearchActive = true;
+        _modelSearchCancelled = false;
         _allowModelSearchFocusExit = false;
         _modelView.Filter = null;
         _modelView.Refresh();
+        DesktopLocalizer.Apply(ModelComboBox);
         Dispatcher.BeginInvoke(
             DispatcherPriority.ContextIdle,
             new Action(() =>
@@ -1018,7 +1099,9 @@ public partial class PromptComposerWindow : Window
 
     private void OnModelDropDownClosed(object sender, EventArgs e)
     {
+        var cancelled = _modelSearchCancelled;
         _modelSearchActive = false;
+        _modelSearchCancelled = false;
         _allowModelSearchFocusExit = false;
         if (ModelComboBox.Template.FindName("PopupSearchBox", ModelComboBox) is System.Windows.Controls.TextBox searchBox)
         {
@@ -1028,7 +1111,9 @@ public partial class PromptComposerWindow : Window
         }
         _modelView.Filter = null;
         _modelView.Refresh();
-        var selected = GetComboBoxValue(ModelComboBox) ?? _modelSelectionBeforeSearch;
+        var selected = cancelled
+            ? _modelSelectionBeforeSearch
+            : GetComboBoxValue(ModelComboBox) ?? _modelSelectionBeforeSearch;
         if (!string.IsNullOrWhiteSpace(selected))
         {
             SelectComboBoxValue(ModelComboBox, selected);
@@ -1049,6 +1134,14 @@ public partial class PromptComposerWindow : Window
              choice.ProviderName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
              choice.ModelId.Contains(query, StringComparison.OrdinalIgnoreCase));
         _modelView.Refresh();
+        var filtered = GetFilteredModelChoices();
+        if (filtered.Count > 0 &&
+            (ModelComboBox.SelectedItem is not ModelChoice current ||
+             !filtered.Contains(current)))
+        {
+            ModelComboBox.SelectedItem = filtered[0];
+            BringModelChoiceIntoView(filtered[0]);
+        }
     }
 
     private void OnModelSearchLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -1080,6 +1173,66 @@ public partial class PromptComposerWindow : Window
         if (e.Key is Key.Tab or Key.Escape)
         {
             _allowModelSearchFocusExit = true;
+            if (e.Key == Key.Escape)
+            {
+                _modelSearchCancelled = true;
+                ModelComboBox.IsDropDownOpen = false;
+                ModelComboBox.Focus();
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key is Key.Down or Key.Up)
+        {
+            MoveModelSearchSelection(e.Key == Key.Down ? 1 : -1);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            var filtered = GetFilteredModelChoices();
+            if (filtered.Count > 0 &&
+                (ModelComboBox.SelectedItem is not ModelChoice current || !filtered.Contains(current)))
+            {
+                ModelComboBox.SelectedItem = filtered[0];
+            }
+            _modelSearchCancelled = false;
+            _allowModelSearchFocusExit = true;
+            ModelComboBox.IsDropDownOpen = false;
+            ModelComboBox.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private IReadOnlyList<ModelChoice> GetFilteredModelChoices() =>
+        _modelView.Cast<ModelChoice>().ToArray();
+
+    private void MoveModelSearchSelection(int delta)
+    {
+        var filtered = GetFilteredModelChoices();
+        if (filtered.Count == 0)
+        {
+            return;
+        }
+
+        var currentIndex = ModelComboBox.SelectedItem is ModelChoice current
+            ? Array.IndexOf(filtered.ToArray(), current)
+            : -1;
+        var nextIndex = currentIndex < 0
+            ? (delta > 0 ? 0 : filtered.Count - 1)
+            : Math.Clamp(currentIndex + delta, 0, filtered.Count - 1);
+        var nextChoice = filtered[nextIndex];
+        ModelComboBox.SelectedItem = nextChoice;
+        BringModelChoiceIntoView(nextChoice);
+    }
+
+    private void BringModelChoiceIntoView(ModelChoice choice)
+    {
+        if (ModelComboBox.ItemContainerGenerator.ContainerFromItem(choice) is FrameworkElement container)
+        {
+            container.BringIntoView();
         }
     }
 

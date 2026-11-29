@@ -49,4 +49,39 @@ describe('Prompt Composer foreground focus', () => {
     expect(composerCode).toContain('Mouse.LeftButton == MouseButtonState.Released')
     expect(composerCode).toContain('e.Key is Key.Tab or Key.Escape')
   })
+
+  it('supports keyboard navigation in model search and full-access confirmation without trapping focus', () => {
+    const fullAccessOverlay = composerView.match(
+      /<Border x:Name="FullAccessConfirmationOverlay"[\s\S]*?<\/Border>\s*<\/Grid>/u,
+    )?.[0]
+    const previewKeyDown = composerCode.match(
+      /private void OnPreviewKeyDown[\s\S]*?private void OnClosing/u,
+    )?.[0]
+
+    expect(fullAccessOverlay).toContain('KeyboardNavigation.TabNavigation="Cycle"')
+    expect(fullAccessOverlay).toContain('x:Name="FullAccessCancelButton"')
+    expect(composerCode).toContain('FullAccessCancelButton.Focus()')
+    expect(previewKeyDown).toMatch(
+      /if \(FullAccessConfirmationOverlay\.Visibility == Visibility\.Visible\)\s*\{\s*if \(e\.Key == Key\.Escape\)\s*\{\s*DismissFullAccessConfirmation\(\);\s*e\.Handled = true;\s*\}\s*return;\s*\}/u,
+    )
+    expect(composerCode).toContain('if (e.Key is Key.Down or Key.Up)')
+    expect(composerCode).toContain('MoveModelSearchSelection(')
+    expect(composerCode).toContain('if (e.Key == Key.Enter)')
+    expect(composerCode).toContain('_modelSearchCancelled = true')
+  })
+
+  it('labels composer inputs for assistive tech and unifies draft reset with a pending indicator', () => {
+    expect(composerView).toContain('AutomationProperties.Name="搜索任务模板"')
+    expect(composerView).toContain('AutomationProperties.LabeledBy="{Binding ElementName=PromptLabel}"')
+    expect(composerView).toContain('AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}"')
+    expect(composerView).toContain('AutomationProperties.LabeledBy="{Binding ElementName=ThinkingLabel}"')
+    expect(composerView).toContain('AutomationProperties.LabeledBy="{Binding ElementName=PermissionLabel}"')
+    expect(composerView).toContain('AutomationProperties.Name="调整窗口大小"')
+    expect(composerView).toContain('AutomationProperties.LiveSetting="Assertive"')
+    expect(composerView).toContain('x:Name="StartPendingIndicator"')
+    expect(composerView).toContain('x:Name="StartPendingSpinnerRotate"')
+    expect(composerCode).toContain('private void PrepareForShow(')
+    expect(composerCode).toContain('AutomationAnnouncement.NotifyLiveRegion(ValidationText)')
+    expect(composerCode).toContain('StartPendingIndicator.Visibility = pending ? Visibility.Visible : Visibility.Collapsed')
+  })
 })

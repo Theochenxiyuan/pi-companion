@@ -45,6 +45,7 @@ public partial class MonitorWindow : Window
     private const int TaskPickerWheelThrottleMilliseconds = 90;
     private const int TaskPickerAutoCloseDelayMilliseconds = 500;
     private const int DisplayBoundsRefreshDelayMilliseconds = 250;
+    private const int CopyFeedbackResetDelaySeconds = 2;
     private const int WmDisplayChange = 0x007E;
     private const int WmPowerBroadcast = 0x0218;
     private const int WmDpiChanged = 0x02E0;
@@ -61,15 +62,22 @@ public partial class MonitorWindow : Window
     private readonly ObservableCollection<ResultInteractionSummary> _resultInteractions = [];
     private readonly DispatcherTimer _taskPickerAutoCloseTimer;
     private readonly DispatcherTimer _displayBoundsRefreshTimer;
+    private readonly DispatcherTimer _copyResetTimer;
     private HwndSource? _windowSource;
     private bool _isDragging;
     private bool _isExpanded;
     private bool _isContextMenuOpen;
     private bool _isUpdatingTaskPicker;
+    private bool _isInteractionRequestPending;
+    private bool _isDirectionRequestPending;
     private int _taskPickerWheelDelta;
     private long _taskPickerWheelBlockedUntil;
     private bool _hasUserPosition;
+    private Guid? _lastRenderedTaskId;
     private string? _currentInteractionId;
+    private string? _lastAnnouncedHeaderStatus;
+    private string? _lastAnnouncedActivityStatus;
+    private string? _lastAnnouncedInteractionId;
     private Guid? _skillCompletionTaskId;
     private string? _lastAutoExpandedInteractionId;
     private MonitorSettings _settings = PiCompanionSettings.Default.Monitor;
@@ -133,6 +141,15 @@ public partial class MonitorWindow : Window
             _displayBoundsRefreshTimer.Stop();
             NormalizeMonitorBounds();
         };
+        _copyResetTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(CopyFeedbackResetDelaySeconds),
+        };
+        _copyResetTimer.Tick += (_, _) =>
+        {
+            _copyResetTimer.Stop();
+            CopyInteractionButton.Content = DesktopLocalizer.Text("复制详情", "Copy details");
+        };
         ActivityList.ItemsSource = _activities;
         ResultInteractionList.ItemsSource = _resultInteractions;
         IsVisibleChanged += OnMonitorVisibilityChanged;
@@ -153,6 +170,7 @@ public partial class MonitorWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _displayBoundsRefreshTimer.Stop();
+        _copyResetTimer.Stop();
         _windowSource?.RemoveHook(OnMonitorWindowMessage);
         _windowSource = null;
         base.OnClosed(e);
@@ -255,6 +273,12 @@ public partial class MonitorWindow : Window
 
     private void Render(TaskProjection? projection)
     {
+        if (_lastRenderedTaskId != projection?.TaskId)
+        {
+            _lastRenderedTaskId = projection?.TaskId;
+            ClearInlineError();
+        }
+
         if (_skillCompletionTaskId != projection?.TaskId)
         {
             _skillCompletionTaskId = projection?.TaskId;
@@ -281,7 +305,7 @@ public partial class MonitorWindow : Window
 
         HeaderTitle.Text = projection.Title;
         UpdateTaskSelectorAvailability();
-        HeaderStatus.Text = MonitorRunStatus(projection.Status);
+        UpdateHeaderStatus(MonitorRunStatus(projection.Status));
         DirectoryText.Text = projection.ScopeKind == TaskScopeKind.GeneralChat
             ? DesktopLocalizer.Text("直接对话 · 隔离空间", "Direct Chat · Isolated workspace")
             : projection.WorkingDirectory;
@@ -352,11 +376,11 @@ public partial class MonitorWindow : Window
         HeaderTitle.Text = "Pi Companion";
         UpdateTaskSelectorAvailability();
         OpenCurrentTaskButton.Content = DesktopLocalizer.Text("打开智能体对话 ↗", "Open Agent Chat ↗");
-        HeaderStatus.Text = DesktopLocalizer.Text("准备就绪", "Ready");
+        UpdateHeaderStatus(DesktopLocalizer.Text("准备就绪", "Ready"));
         DirectoryText.Text = DesktopLocalizer.Text("尚未选择工作目录", "No working directory selected");
         DirectoryText.ToolTip = null;
         ModelText.Text = DesktopLocalizer.Text("等待任务", "Waiting for a task");
-        ActivityStatusText.Text = DesktopLocalizer.Text("等待任务", "Waiting for a task");
+        UpdateActivityStatus(DesktopLocalizer.Text("等待任务", "Waiting for a task"));
         _activities.Clear();
         HidePrimaryPanels();
         IdlePanel.Visibility = Visibility.Visible;
@@ -383,12 +407,12 @@ public partial class MonitorWindow : Window
             RunStatus.Cancelling => DesktopLocalizer.Text("正在停止", "Stopping"),
             _ => DesktopLocalizer.Text("正在执行", "Running"),
         };
-        ActivityStatusText.Text = projection.Transcript.Any(block =>
+        UpdateActivityStatus(projection.Transcript.Any(block =>
             IsWebSearchBlock(block) && block.Status == TranscriptBlockStatus.Running)
                 ? DesktopLocalizer.Text("网络搜索进行中", "Searching the web")
                 : projection.ActivityStatus ??
                   _activities.LastOrDefault() ??
-                  LocalizedStatus(projection.Status);
+                  LocalizedStatus(projection.Status));
     }
 
     private void RenderInteraction(TaskProjection projection)
@@ -400,11 +424,20 @@ public partial class MonitorWindow : Window
         var isChoiceQuestion = waitingForAnswer &&
             interaction?.InteractionMethod == "select" &&
             interaction.InteractionOptions is { Count: > 0 };
+        var interactionChanged = !string.Equals(_currentInteractionId, interaction?.InteractionId, StringComparison.Ordinal);
         _currentInteractionId = interaction?.InteractionId;
         InteractionTitle.Text = waitingForAnswer
             ? DesktopLocalizer.Text("Agent 等待回答", "Agent is waiting for an answer")
             : DesktopLocalizer.Text("Agent 请求权限", "Agent requests permission");
-        CopyInteractionButton.Content = DesktopLocalizer.Text("复制详情", "Copy details");
+        if (interactionChanged)
+        {
+            _copyResetTimer.Stop();
+            CopyInteractionButton.Content = DesktopLocalizer.Text("复制详情", "Copy details");
+        }
+        else if (!_copyResetTimer.IsEnabled)
+        {
+            CopyInteractionButton.Content = DesktopLocalizer.Text("复制详情", "Copy details");
+        }
         InteractionPanel.SetResourceReference(
             Border.BackgroundProperty,
             waitingForAnswer ? "RunningSurfaceBrush" : "WarningTintBrush");
@@ -415,8 +448,41 @@ public partial class MonitorWindow : Window
         ApprovalActions.Visibility = waitingForAnswer ? Visibility.Collapsed : Visibility.Visible;
         AnswerActions.Visibility = waitingForAnswer && !isChoiceQuestion ? Visibility.Visible : Visibility.Collapsed;
         QuestionSelectActions.Visibility = isChoiceQuestion ? Visibility.Visible : Visibility.Collapsed;
-        InteractionOptionsComboBox.ItemsSource = interaction?.InteractionOptions;
+        var optionChoices = interaction?.InteractionOptions?
+            .Select(option => new InteractionOptionChoice(
+                option,
+                string.Equals(option, OtherChoice, StringComparison.Ordinal)
+                    ? DesktopLocalizer.Text("其他…", "Other…")
+                    : option))
+            .ToArray();
+        InteractionOptionsComboBox.ItemsSource = optionChoices;
         InteractionOptionsComboBox.SelectedIndex = isChoiceQuestion ? 0 : -1;
+        if (_currentInteractionId is not null &&
+            !string.Equals(_lastAnnouncedInteractionId, _currentInteractionId, StringComparison.Ordinal))
+        {
+            _lastAnnouncedInteractionId = _currentInteractionId;
+            AutomationAnnouncement.NotifyLiveRegion(InteractionTitle);
+        }
+    }
+
+    private void UpdateHeaderStatus(string text)
+    {
+        HeaderStatus.Text = text;
+        if (!string.Equals(_lastAnnouncedHeaderStatus, text, StringComparison.Ordinal))
+        {
+            _lastAnnouncedHeaderStatus = text;
+            AutomationAnnouncement.NotifyLiveRegion(HeaderStatus);
+        }
+    }
+
+    private void UpdateActivityStatus(string text)
+    {
+        ActivityStatusText.Text = text;
+        if (!string.Equals(_lastAnnouncedActivityStatus, text, StringComparison.Ordinal))
+        {
+            _lastAnnouncedActivityStatus = text;
+            AutomationAnnouncement.NotifyLiveRegion(ActivityStatusText);
+        }
     }
 
     private void RenderResult(TaskProjection projection)
@@ -1218,6 +1284,7 @@ public partial class MonitorWindow : Window
         _settings.AutoCollapseSeconds > 0 &&
         !RootBorder.IsMouseOver &&
         !HasActiveInputFocus() &&
+        !(IsActive && IsKeyboardFocusWithin) &&
         !IsTransientInteractionOpen();
 
     private bool IsTransientInteractionOpen() =>
@@ -1307,9 +1374,45 @@ public partial class MonitorWindow : Window
 
     private void OnActivated(object? sender, EventArgs e)
     {
-        if (!IsTransientInteractionOpen())
+        _autoCollapseTimer.Stop();
+    }
+
+    private void OnMonitorPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
         {
-            ClearInputFocus();
+            return;
+        }
+
+        if (TaskPickerPopup.IsOpen)
+        {
+            TaskPickerPopup.IsOpen = false;
+            HeaderTitleButton.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        if (SkillSuggestionPopup.IsOpen)
+        {
+            _skillCompletion.Close();
+            DirectionTextBox.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        if (InteractionOptionsComboBox.IsDropDownOpen)
+        {
+            InteractionOptionsComboBox.IsDropDownOpen = false;
+            InteractionOptionsComboBox.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        if (_isExpanded)
+        {
+            Collapse();
+            HeaderExpandedToggleButton.Focus();
+            e.Handled = true;
         }
     }
 
@@ -1417,6 +1520,8 @@ public partial class MonitorWindow : Window
         {
             System.Windows.Clipboard.SetText(InteractionPrompt.Text);
             CopyInteractionButton.Content = DesktopLocalizer.Text("已复制", "Copied");
+            _copyResetTimer.Stop();
+            _copyResetTimer.Start();
         }
         catch (Exception exception)
         {
@@ -1426,9 +1531,11 @@ public partial class MonitorWindow : Window
 
     private async void OnCancelInteractionClick(object sender, RoutedEventArgs e)
     {
-        await ResolveAsync(false);
-        InteractionResponseTextBox.Clear();
-        InteractionCustomResponseTextBox.Clear();
+        if (await ResolveAsync(false))
+        {
+            InteractionResponseTextBox.Clear();
+            InteractionCustomResponseTextBox.Clear();
+        }
     }
 
     private async void OnAnswerClick(object sender, RoutedEventArgs e) =>
@@ -1442,8 +1549,10 @@ public partial class MonitorWindow : Window
             return;
         }
 
-        await ResolveAsync(true, response);
-        InteractionResponseTextBox.Clear();
+        if (await ResolveAsync(true, response))
+        {
+            InteractionResponseTextBox.Clear();
+        }
     }
 
     private async void OnSelectAnswerClick(object sender, RoutedEventArgs e) =>
@@ -1451,12 +1560,13 @@ public partial class MonitorWindow : Window
 
     private async Task SubmitSelectedAnswerAsync()
     {
-        if (InteractionOptionsComboBox.SelectedItem is not string response)
+        if (InteractionOptionsComboBox.SelectedItem is not InteractionOptionChoice choice)
         {
             return;
         }
 
-        if (response == OtherChoice)
+        var response = choice.Value;
+        if (string.Equals(response, OtherChoice, StringComparison.Ordinal))
         {
             response = InteractionCustomResponseTextBox.Text.Trim();
             if (response.Length == 0)
@@ -1466,13 +1576,16 @@ public partial class MonitorWindow : Window
             }
         }
 
-        await ResolveAsync(true, response);
-        InteractionCustomResponseTextBox.Clear();
+        if (await ResolveAsync(true, response))
+        {
+            InteractionCustomResponseTextBox.Clear();
+        }
     }
 
     private void OnInteractionOptionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var isCustomAnswer = InteractionOptionsComboBox.SelectedItem as string == OtherChoice;
+        var isCustomAnswer = InteractionOptionsComboBox.SelectedItem is InteractionOptionChoice choice &&
+            string.Equals(choice.Value, OtherChoice, StringComparison.Ordinal);
         InteractionCustomResponseTextBox.Visibility = isCustomAnswer
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -1485,16 +1598,45 @@ public partial class MonitorWindow : Window
         }
     }
 
-    private async Task ResolveAsync(bool approved, string? response = null)
+    private async Task<bool> ResolveAsync(bool approved, string? response = null)
     {
+        if (_isInteractionRequestPending)
+        {
+            return false;
+        }
+
+        ClearInlineError();
+        SetInteractionRequestPending(true);
         try
         {
             await _coordinator.ResolveInteractionAsync(approved, response, _currentInteractionId);
+            return true;
         }
         catch (InvalidOperationException exception)
         {
             ShowInlineError(exception.Message);
+            return false;
         }
+        finally
+        {
+            SetInteractionRequestPending(false);
+        }
+    }
+
+    private void SetInteractionRequestPending(bool pending)
+    {
+        _isInteractionRequestPending = pending;
+        var enabled = !pending;
+        RejectInteractionButton.IsEnabled = enabled;
+        ApproveTaskInteractionButton.IsEnabled = enabled;
+        ApproveOnceInteractionButton.IsEnabled = enabled;
+        InteractionResponseTextBox.IsEnabled = enabled;
+        CancelAnswerInteractionButton.IsEnabled = enabled;
+        AnswerInteractionButton.IsEnabled = enabled;
+        InteractionOptionsComboBox.IsEnabled = enabled;
+        CancelSelectInteractionButton.IsEnabled = enabled;
+        SelectAnswerButton.IsEnabled = enabled;
+        InteractionCustomResponseTextBox.IsEnabled = enabled;
     }
 
     private async void OnDirectionClick(object sender, RoutedEventArgs e) =>
@@ -1502,6 +1644,11 @@ public partial class MonitorWindow : Window
 
     private async Task SubmitDirectionAsync()
     {
+        if (_isDirectionRequestPending)
+        {
+            return;
+        }
+
         if (_skillCompletion.CommitSelection())
         {
             return;
@@ -1513,6 +1660,8 @@ public partial class MonitorWindow : Window
             return;
         }
 
+        ClearInlineError();
+        SetDirectionRequestPending(true);
         try
         {
             if (_coordinator.Current?.Status.IsActive() == true)
@@ -1530,25 +1679,35 @@ public partial class MonitorWindow : Window
         {
             ShowInlineError(exception.Message);
         }
+        finally
+        {
+            SetDirectionRequestPending(false);
+        }
+    }
+
+    private void SetDirectionRequestPending(bool pending)
+    {
+        _isDirectionRequestPending = pending;
+        DirectionButton.IsEnabled = !pending;
+        DirectionTextBox.IsEnabled = !pending;
     }
 
     private async Task StartDemoAsync(DemoRunMode mode, string prompt)
     {
-        try
-        {
-            var current = _coordinator.Current;
-            await _coordinator.StartAsync(
-                prompt,
-                current?.WorkingDirectory ?? Environment.CurrentDirectory,
-                current?.Model ?? "Pi 默认模型",
-                current?.ThinkingLevel ?? "高",
-                mode,
-                attachments: current?.Attachments);
-        }
-        catch (InvalidOperationException exception)
-        {
-            ShowInlineError(exception.Message);
-        }
+        var current = _coordinator.Current;
+        var fallbackModel = !string.IsNullOrWhiteSpace(_appSettings.Current.Agent.DefaultModel)
+            ? _appSettings.Current.Agent.DefaultModel
+            : DesktopLocalizer.Text("Pi 默认模型", "Pi default model");
+        var fallbackThinking = !string.IsNullOrWhiteSpace(_appSettings.Current.Agent.DefaultThinkingLevel)
+            ? _appSettings.Current.Agent.DefaultThinkingLevel
+            : "high";
+        await _coordinator.StartAsync(
+            prompt,
+            current?.WorkingDirectory ?? Environment.CurrentDirectory,
+            current?.Model ?? fallbackModel,
+            current?.ThinkingLevel ?? fallbackThinking,
+            mode,
+            attachments: current?.Attachments);
     }
 
     private async void OnMonitorInputPreviewKeyDown(
@@ -1585,20 +1744,24 @@ public partial class MonitorWindow : Window
 
     private void ShowInlineError(string message)
     {
-        if (InteractionPanel.IsVisible)
+        var localized = DesktopLocalizer.Text(message);
+        MonitorErrorText.Text = localized;
+        MonitorErrorBanner.Visibility = Visibility.Visible;
+        if (!_isExpanded)
         {
-            InteractionPrompt.Text = message;
+            Expand();
         }
-        else if (ResultPanel.IsVisible)
-        {
-            ResultSummary.Visibility = Visibility.Visible;
-            ResultSummary.Text = message;
-        }
-        else
-        {
-            ActivityStatusText.Text = message;
-        }
+        AutomationAnnouncement.NotifyLiveRegion(MonitorErrorText);
     }
+
+    private void ClearInlineError()
+    {
+        MonitorErrorText.Text = string.Empty;
+        MonitorErrorBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnDismissErrorClick(object sender, RoutedEventArgs e) =>
+        ClearInlineError();
 
     private void OnDirectionTextChanged(object sender, TextChangedEventArgs e) =>
         UpdateDirectionPlaceholderVisibility();
@@ -1660,7 +1823,31 @@ public partial class MonitorWindow : Window
         RestartAutoCollapseTimerIfInactive();
     }
 
-    private void OnExitClick(object sender, RoutedEventArgs e) => _exit();
+    private void OnExitClick(object sender, RoutedEventArgs e)
+    {
+        var activeCount = _coordinator.ActiveTasks.Count;
+        if (activeCount > 0)
+        {
+            var prompt = DesktopLocalizer.Text(
+                $"当前有 {activeCount} 个运行中的任务。退出 Pi Companion 将中断这些任务，确定要退出吗？",
+                activeCount == 1
+                    ? "1 task is currently running. Exiting Pi Companion will stop it. Exit anyway?"
+                    : $"{activeCount} tasks are currently running. Exiting Pi Companion will stop them. Exit anyway?");
+            var result = System.Windows.MessageBox.Show(
+                this,
+                prompt,
+                "Pi Companion",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (result != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        _exit();
+    }
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
@@ -1680,6 +1867,8 @@ public partial class MonitorWindow : Window
     }
 
     private sealed record ResultInteractionSummary(string Kind, string Summary);
+
+    private sealed record InteractionOptionChoice(string Value, string Label);
 
     private sealed record MonitorTaskChoice(
         Guid TaskId,

@@ -219,6 +219,7 @@ public sealed class DesktopShell : IDisposable
         DesktopLocalizer.Apply(_monitorWindow);
         _monitorWindow.ApplySettings(settings.Monitor);
         _composerWindow.ApplySettings(settings.Agent, settings.Tasks);
+        _chatWindow.RefreshLocalization();
         _monitorWindow.RefreshLocalization();
         _composerWindow.RefreshLocalization();
         _trayIcon.RefreshLocalization();

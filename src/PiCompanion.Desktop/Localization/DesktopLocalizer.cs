@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace PiCompanion.Desktop.Localization;
@@ -15,6 +17,7 @@ internal static class DesktopLocalizer
         public string? Header { get; init; }
         public string? ToolTip { get; init; }
         public string? Title { get; init; }
+        public string? AutomationName { get; init; }
     }
 
     private static readonly ConditionalWeakTable<DependencyObject, OriginalText> Originals = new();
@@ -35,6 +38,30 @@ internal static class DesktopLocalizer
         ["正在准备智能体对话"] = "Preparing Agent Chat",
         ["启动 WebView2 并加载本地 Vue 应用"] = "Loading the app",
         ["重试"] = "Retry",
+        ["复制错误信息"] = "Copy error details",
+        ["搜索模型或 Provider"] = "Search models or providers",
+        ["滚动或点击切换任务"] = "Scroll or click to switch tasks",
+        ["切换任务"] = "Switch task",
+        ["切换任务列表"] = "Switch task list",
+        ["复制详情"] = "Copy details",
+        ["已复制"] = "Copied",
+        ["关闭错误提示"] = "Dismiss error",
+        ["任务模板列表"] = "Task templates",
+        ["可用技能建议"] = "Available skill suggestions",
+        ["调整窗口大小"] = "Resize window",
+        ["任务活动记录"] = "Task activity",
+        ["输入回答"] = "Enter answer",
+        ["选择回答选项"] = "Select an answer option",
+        ["输入自定义回答"] = "Enter custom answer",
+        ["继续或调整任务"] = "Continue or steer task",
+        ["正在启动任务…"] = "Starting task…",
+        ["正在启动…"] = "Starting…",
+        ["其他…"] = "Other…",
+        ["Pi 默认模型"] = "Pi default model",
+        ["当前任务仍在运行，不能切换工作目录。"] = "The current task is still running; cannot switch working directory.",
+        ["正在读取 Pi Provider 与模型目录…"] = "Loading Pi providers and model catalog…",
+        ["请输入回答后再提交。"] = "Enter an answer before submitting.",
+        ["请选择交互请求提供的有效选项。"] = "Select a valid option from the interaction request.",
         ["来自资源管理器的目录任务"] = "Task from File Explorer",
         ["取消 (Esc)"] = "Cancel (Esc)",
         ["工作目录"] = "Working directory",
@@ -157,6 +184,16 @@ internal static class DesktopLocalizer
             return;
         }
 
+        if (root is Popup { Child: { } popupChild })
+        {
+            Apply(popupChild);
+        }
+
+        if (root is FrameworkElement { ContextMenu: { } contextMenu })
+        {
+            Apply(contextMenu);
+        }
+
         foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
         {
             Apply(child);
@@ -188,6 +225,7 @@ internal static class DesktopLocalizer
                 Header = (target as HeaderedItemsControl)?.Header as string,
                 ToolTip = (target as FrameworkElement)?.ToolTip as string,
                 Title = (target as Window)?.Title,
+                AutomationName = target.ReadLocalValue(AutomationProperties.NameProperty) as string,
             };
             Originals.Add(target, original);
         }
@@ -197,5 +235,6 @@ internal static class DesktopLocalizer
         if (target is HeaderedItemsControl headered && original.Header is not null) headered.Header = Text(original.Header);
         if (target is FrameworkElement element && original.ToolTip is not null) element.ToolTip = Text(original.ToolTip);
         if (target is Window window && original.Title is not null) window.Title = Text(original.Title);
+        if (original.AutomationName is not null) AutomationProperties.SetName(target, Text(original.AutomationName));
     }
 }

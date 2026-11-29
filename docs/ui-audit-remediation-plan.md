@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2 批次 A 已提交，阶段 2 批次 B（WPF 侧）已实施（见 5.4 实施记录），阶段 3～4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2（`56d6c3f`、`1143a23`）已提交，阶段 3 批次 A（WPF 桌面壳：UI-301～UI-310）已实施（见 6.5 实施记录），阶段 3 批次 B（Vue Agent Chat：UI-321～UI-333）与阶段 4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -222,6 +222,23 @@
 
 - 扩展 `ui-component-boundaries.acceptance.test.ts`：禁止业务组件中出现 `outline: 0` / `outline: none`（允许清单除外）；禁止 `role="menu"` / `role="listbox"` 出现在 `components/ui` 之外。
 - `UiSelect`、菜单、标签页各增加键盘导航单测。
+
+### 6.5 实施记录
+
+阶段 3 批次 A（WPF 桌面壳：UI-301～UI-310）已实施，批次 B（Vue Agent Chat：UI-321～UI-333）待实施：
+
+| ID | 状态 | 实施说明 |
+| --- | --- | --- |
+| UI-301 | ✅ | 移除 `MonitorWindow.xaml` 所有操作按钮（含 `MonitorIconButton`、审批/回答/选择/复制/发送/打开任务按钮）上的 `Focusable="False"`；`OnActivated` 不再无条件 `ClearInputFocus()`；新增 `OnMonitorPreviewKeyDown` 支持 Esc 逐级关闭浮层并收起面板；键盘聚焦期间阻止自动收起 |
+| UI-302 | ✅ | `PromptComposerWindow` 的 `FullAccessConfirmationOverlay` 增加 `KeyboardNavigation.TabNavigation="Cycle"` 与按钮命名，打开时自动聚焦 `FullAccessCancelButton`；`OnPreviewKeyDown` 仅拦截 Esc，不再吞掉 Tab/Enter/Space |
+| UI-303 | ✅ | `PromptComposerWindow` 模型搜索框支持 `Up` / `Down` 切换过滤结果、`Enter` 确认选中并关闭、`Esc` 还原打开前选中模型并归还焦点；过滤后自动高亮首个匹配项 |
+| UI-304 | ✅ | `App.xaml` 全局 `ComboBox` 补齐 `FocusVisualStyle="{StaticResource RoundedFocusVisual}"` 与 `IsKeyboardFocusWithin` / `IsDropDownOpen` 焦点边框；`MonitorTitleSelectorButton` 补齐 `RoundedFocusVisual` 与 `IsKeyboardFocused` 背景反馈 |
+| UI-305 | ✅ | 为 `PromptComposerWindow`、`MonitorWindow` 与 `PopupSearchBox` 的所有输入框、下拉框、列表、调整手柄补齐 `AutomationProperties.Name` / `LabeledBy`；新增 `AutomationAnnouncement.NotifyLiveRegion()`，为 `ValidationText`、`HeaderStatus`、`ActivityStatusText`、`InteractionTitle`、`MonitorErrorText`、`StartPendingText` 设置 `LiveSetting` 并在变化时触发 `LiveRegionChanged` |
+| UI-306 | ✅ | `MonitorWindow` 新增独立错误条 `MonitorErrorBanner`（可手动关闭、切换任务或下次操作时自动清理），不再覆盖权限详情或任务总结；审批/回答与继续任务请求期间禁用相关按钮与输入框防重复提交；“已复制”状态 2 秒后自动复位为“复制详情” |
+| UI-307 | ✅ | `MonitorContextMenu` 在“隐藏任务监视器”与“退出 Pi Companion”之间增加主题化 `<Separator />`；`OnExitClick` 在存在运行中任务时弹窗确认后才退出 |
+| UI-308 | ✅ | `DesktopLocalizer` 扩展支持本地化 `AutomationProperties.Name` 并遍历 `Popup.Child` 与 `ContextMenu`；`MainWindow` 新增 `RefreshLocalization()` 并接入 `DesktopShell.ApplySettings`；确认单复数英文提示已生效 |
+| UI-309 | ✅ | 补齐模型搜索占位、Monitor 任务切换提示、复制错误信息、错误提示条、回答“其他…”选项显示（保持协议匹配）与桥接/回退文案到 `DesktopLocalizer` |
+| UI-310 | ✅ | `PromptComposerWindow` 通过统一 `PrepareForShow()` 统一 `ShowNearCursor` 与 `ShowActivation` 的草稿清理策略，并在提交/转到对话后清空草稿；提交等待期间展示 `StartPendingIndicator` 加载动画与文字 |
 
 ---
 
