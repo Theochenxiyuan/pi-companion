@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { UiButton, UiInput, UiNativeSelect, UiTextarea } from '@/components/ui'
+import { UiButton, UiDialog, UiInput, UiNativeSelect, UiTextarea } from '@/components/ui'
 import type {
   WorkspaceGitAction,
   WorkspaceGitActionCompleted,
@@ -11,6 +11,7 @@ import type {
   WorkspaceGitSnapshot,
 } from '@/types/bridge'
 import { t, useI18n } from '@/i18n'
+import { isImeComposing } from '@/utils/keyboard'
 
 const props = defineProps<{
   workingDirectory: string | null
@@ -51,6 +52,11 @@ const branchSearch = ref('')
 const branchMenuRoot = ref<HTMLElement | null>(null)
 const commitMessageInput = ref<InstanceType<typeof UiTextarea> | null>(null)
 const stagedExpanded = ref(true)
+const pendingConfirmation = ref<
+  | { kind: 'abort', operation: 'Merge' | 'Rebase' }
+  | { kind: 'rebase', sourceBranch: string, targetBranch: string }
+  | null
+>(null)
 const unstagedExpanded = ref(true)
 
 const snapshot = computed(() =>
@@ -216,6 +222,41 @@ function runCommit() {
   if (canCommit.value) emit('commit', message)
 }
 
+function handleCommitShortcut(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
+  event.preventDefault()
+  runCommit()
+}
+
+function requestAbortOperation() {
+  if (props.pendingAction) return
+  pendingConfirmation.value = {
+    kind: 'abort',
+    operation: operationState.value === 'Merge' ? 'Merge' : 'Rebase',
+  }
+}
+
+function requestUpdateBranch() {
+  if (!canUpdate.value) return
+  if (updateStrategy.value === 'merge') {
+    emit('updateBranch', 'merge', sourceBranch.value)
+    return
+  }
+  pendingConfirmation.value = {
+    kind: 'rebase',
+    sourceBranch: sourceBranch.value,
+    targetBranch: snapshot.value?.branch ?? 'HEAD',
+  }
+}
+
+function confirmPendingOperation() {
+  const confirmation = pendingConfirmation.value
+  pendingConfirmation.value = null
+  if (!confirmation || props.pendingAction) return
+  if (confirmation.kind === 'abort') emit('abortOperation')
+  else emit('updateBranch', 'rebase', confirmation.sourceBranch)
+}
+
 function resizeCommitMessage() {
   commitMessageInput.value?.resizeToContent(120)
 }
@@ -366,7 +407,7 @@ function formatCommitDate(value: string) {
             </header>
             <div v-if="stagedExpanded" class="git-change-files">
               <div v-for="entry in stagedEntries" :key="`staged:${entry.relativePath}`" class="git-change-file">
-                <UiButton class="git-change-action" type="button" :title="t('取消暂存')" :disabled="taskActive || Boolean(pendingAction)" @click="emit('unstage', [entry.relativePath])">−</UiButton>
+                <UiButton class="git-change-action" type="button" :title="t('取消暂存')" :aria-label="t('取消暂存 {path}', { path: entry.relativePath })" :disabled="taskActive || Boolean(pendingAction)" @click="emit('unstage', [entry.relativePath])"><span aria-hidden="true">−</span></UiButton>
                 <UiButton class="git-change-main" type="button" :title="t('{path} · 点击查看 Diff', { path: entry.relativePath })" @click="emit('openDiff', entry)">
                   <span class="git-change-status" :class="entry.kind.toLocaleLowerCase()">{{ statusLabel(entry) }}</span>
                   <span class="file-kind-icon" :class="fileIconKind(entry.relativePath)">
@@ -401,7 +442,7 @@ function formatCommitDate(value: string) {
             </header>
             <div v-if="unstagedExpanded" class="git-change-files">
               <div v-for="entry in unstagedEntries" :key="`unstaged:${entry.relativePath}`" class="git-change-file">
-                <UiButton class="git-change-action" type="button" :title="t('暂存')" :disabled="taskActive || Boolean(pendingAction)" @click="emit('stage', [entry.relativePath])">+</UiButton>
+                <UiButton class="git-change-action" type="button" :title="t('暂存')" :aria-label="t('暂存 {path}', { path: entry.relativePath })" :disabled="taskActive || Boolean(pendingAction)" @click="emit('stage', [entry.relativePath])"><span aria-hidden="true">+</span></UiButton>
                 <UiButton class="git-change-main" type="button" :title="t('{path} · 点击查看 Diff', { path: entry.relativePath })" @click="emit('openDiff', entry)">
                   <span class="git-change-status" :class="entry.kind.toLocaleLowerCase()">{{ statusLabel(entry) }}</span>
                   <span class="file-kind-icon" :class="fileIconKind(entry.relativePath)">
@@ -445,7 +486,7 @@ function formatCommitDate(value: string) {
             rows="1"
             :disabled="Boolean(pendingAction)"
             @input="resizeCommitMessage"
-            @keydown.ctrl.enter.prevent="runCommit"
+            @keydown.ctrl.enter="handleCommitShortcut"
           ></UiTextarea>
           <UiButton class="primary" type="submit" :disabled="!canCommit">
             <span v-if="pendingAction === 'commit'" class="ui-spinner file-loading-spinner"></span>
@@ -467,7 +508,7 @@ function formatCommitDate(value: string) {
         <div v-if="operationState !== 'None'" class="git-operation-alert">
           <strong>{{ t('Git 操作尚未完成') }}</strong>
           <p>{{ t(operationState === 'Merge' ? '仓库正在合并；可处理冲突后提交，或中止合并。' : '仓库正在变基；请在外部 Git 工具中继续，或在这里中止变基。') }}</p>
-          <UiButton class="danger" type="button" :disabled="Boolean(pendingAction)" @click="emit('abortOperation')">{{ t('中止操作') }}</UiButton>
+          <UiButton class="danger" type="button" :disabled="Boolean(pendingAction)" @click="requestAbortOperation">{{ t('中止操作') }}</UiButton>
         </div>
 
         <template v-else>
@@ -514,7 +555,7 @@ function formatCommitDate(value: string) {
               class="primary"
               type="button"
               :disabled="!canUpdate"
-              @click="emit('updateBranch', updateStrategy, sourceBranch)"
+              @click="requestUpdateBranch"
             >{{ t(updateStrategy === 'merge' ? '合并' : '变基') }}</UiButton>
           </footer>
         </template>
@@ -552,5 +593,31 @@ function formatCommitDate(value: string) {
         </div>
       </section>
     </template>
+
+    <UiDialog
+      v-if="pendingConfirmation"
+      :title="t(pendingConfirmation.kind === 'rebase' ? '确认变基？' : pendingConfirmation.operation === 'Merge' ? '中止合并？' : '中止变基？')"
+      overlay-class="dialog-backdrop"
+      content-class="task-dialog git-confirm-dialog"
+      alert
+      @close="pendingConfirmation = null"
+    >
+      <template v-if="pendingConfirmation.kind === 'rebase'">
+        <h2>{{ t('确认变基？') }}</h2>
+        <p>{{ t('将把 {target} 变基到 {source}。{target} 上独有的提交会被重新创建，提交哈希会改变；如果这些提交已经推送，之后需要强制推送。', { target: pendingConfirmation.targetBranch, source: pendingConfirmation.sourceBranch }) }}</p>
+      </template>
+      <template v-else>
+        <h2>{{ t(pendingConfirmation.operation === 'Merge' ? '中止合并？' : '中止变基？') }}</h2>
+        <p>{{ t(pendingConfirmation.operation === 'Merge'
+          ? '将放弃本次合并：已解决的冲突和合并结果会被丢弃，工作区恢复到合并前的状态。'
+          : '将放弃本次变基：已重新应用的提交和冲突处理会被丢弃，分支恢复到变基前的状态。') }}</p>
+      </template>
+      <div class="dialog-actions">
+        <UiButton type="button" @click="pendingConfirmation = null">{{ t('取消') }}</UiButton>
+        <UiButton class="danger-action" type="button" @click="confirmPendingOperation">
+          {{ t(pendingConfirmation.kind === 'rebase' ? '变基' : '中止操作') }}
+        </UiButton>
+      </div>
+    </UiDialog>
   </section>
 </template>

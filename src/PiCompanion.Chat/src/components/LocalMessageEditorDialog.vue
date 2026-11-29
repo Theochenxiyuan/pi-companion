@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { UiButton, UiDialog, UiTextarea } from '@/components/ui'
 import type { ComposerAttachment, LocalQueuedMessage } from '@/types/bridge'
 import { useI18n } from '@/i18n'
+import { isImeComposing } from '@/utils/keyboard'
 
 const { t } = useI18n()
 const props = defineProps<{
@@ -28,6 +29,12 @@ watch(
 
 function removeAttachment(path: string) {
   attachments.value = attachments.value.filter(attachment => attachment.path !== path)
+}
+
+function handleConfirmShortcut(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
+  event.preventDefault()
+  confirm()
 }
 
 function confirm() {
@@ -62,8 +69,8 @@ onMounted(() => {
             v-model="message"
             rows="7"
             :placeholder="t('描述要完成的任务')"
-            @keydown.ctrl.enter.prevent="confirm"
-            @keydown.meta.enter.prevent="confirm"
+            @keydown.ctrl.enter="handleConfirmShortcut"
+            @keydown.meta.enter="handleConfirmShortcut"
           ></UiTextarea>
         </label>
         <section class="local-message-editor-attachments">

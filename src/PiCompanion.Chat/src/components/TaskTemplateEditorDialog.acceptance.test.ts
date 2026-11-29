@@ -47,7 +47,7 @@ describe('TaskTemplateEditorDialog', () => {
     const selects = wrapper.findAll('select')
     expect(selects).toHaveLength(4)
     expect(selects.every(select => select.classes().includes('ui-native-select'))).toBe(true)
-    expect(wrapper.findAll('.task-template-advanced > label').map(field => field.attributes('class'))).toEqual([
+    expect(wrapper.findAll('.task-template-advanced > label:not(.ui-switch-field)').map(field => field.attributes('class'))).toEqual([
       'task-template-target-field',
       'task-template-permission-field',
       'task-template-model-field',

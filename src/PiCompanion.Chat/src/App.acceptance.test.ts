@@ -1297,6 +1297,24 @@ describe('Agent Chat stage 5 acceptance', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
+  it('closes an open settings select with Escape before closing settings', async () => {
+    const pinia = createPinia()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    mountedWrappers.push(wrapper)
+
+    await wrapper.get('.sidebar-footer .settings').trigger('click')
+    const languageTrigger = wrapper.findAll('.settings-row .app-select-trigger')[0]
+    await languageTrigger.trigger('click')
+    expect(wrapper.find('.app-select-menu').exists()).toBe(true)
+
+    await languageTrigger.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.app-select-menu').exists()).toBe(false)
+    expect(wrapper.find('.settings-modal').exists()).toBe(true)
+
+    await languageTrigger.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.settings-modal').exists()).toBe(false)
+  })
+
   it('sends the draft permission with a new task and locks it after task creation', async () => {
     const postMessage = vi.fn()
     let bridgeListener: ((event: WebViewMessageEvent) => void) | undefined

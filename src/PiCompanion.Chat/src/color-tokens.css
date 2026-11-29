@@ -62,6 +62,7 @@
   --color-overlay: rgb(0 0 0 / 64%);
   --color-overlay-strong: rgb(0 0 0 / 72%);
   --color-overlay-solid: rgb(11 11 11 / 88%);
+  --color-on-overlay: #f4f4f4;
   --color-highlight-subtle: rgb(255 255 255 / 7%);
   --color-control-ink-muted: rgb(20 20 20 / 28%);
   --color-success-halo: rgb(114 169 135 / 11%);
@@ -77,7 +78,7 @@
   --color-border-subtle: var(--color-tone-6);
   --color-border-default: var(--color-tone-8);
   --color-border-strong: var(--color-tone-9);
-  --color-focus-ring: var(--color-tone-9);
+  --color-focus-ring: var(--color-tone-12);
   --color-text-primary: var(--color-tone-15);
   --color-text-secondary: var(--color-tone-12);
   --color-text-tertiary: var(--color-tone-11);
@@ -104,7 +105,7 @@
   --color-tone-8: #c9c9c9;
   --color-tone-9: #b5b5b5;
   --color-tone-10: #8a8a8a;
-  --color-tone-11: #737373;
+  --color-tone-11: #6b6b6b;
   --color-tone-12: #5f5f5f;
   --color-tone-13: #4c4c4c;
   --color-tone-14: #353535;
@@ -154,6 +155,7 @@
   --color-overlay: rgb(0 0 0 / 64%);
   --color-overlay-strong: rgb(0 0 0 / 72%);
   --color-overlay-solid: rgb(11 11 11 / 88%);
+  --color-on-overlay: #f4f4f4;
   --color-highlight-subtle: rgb(0 0 0 / 5%);
   --color-control-ink-muted: rgb(247 247 247 / 34%);
   --color-success-halo: rgb(47 111 69 / 11%);

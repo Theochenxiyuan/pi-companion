@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
 import WorkspaceGitPanel from './WorkspaceGitPanel.vue'
 import type { WorkspaceGitHistorySnapshot, WorkspaceGitSnapshot } from '@/types/bridge'
@@ -266,5 +267,117 @@ describe('WorkspaceGitPanel', () => {
     expect((wrapper.get('.git-commit-form textarea').element as HTMLTextAreaElement).value)
       .toBe('user-edited message')
     expect(wrapper.get('.git-commit-message-notice.warning').text()).toContain('暂存内容已变化')
+  })
+
+  it('requires confirmation before rebasing or aborting an unfinished operation', async () => {
+    const update: WorkspaceGitSnapshot = {
+      requestId: 'git-confirm',
+      workingDirectory: 'D:\\work',
+      isRepository: true,
+      repositoryRoot: 'D:\\work',
+      branch: 'main',
+      isDetached: false,
+      branches: [
+        { name: 'feature', shortHash: '1234567', subject: 'feature', isCurrent: false },
+        { name: 'main', shortHash: '7654321', subject: 'main', isCurrent: true },
+      ],
+      operationState: 'None',
+      canManageBranches: true,
+      entries: [],
+      error: null,
+    }
+    const wrapper = mount(WorkspaceGitPanel, {
+      attachTo: document.body,
+      props: {
+        workingDirectory: 'D:\\work',
+        update,
+        historyUpdate: null,
+        actionResult: null,
+        pendingAction: null,
+      },
+    })
+    const confirmDialog = () => document.body.querySelector<HTMLElement>('.git-confirm-dialog')
+
+    try {
+      await wrapper.findAll('.git-mode-tabs button')[1]!.trigger('click')
+      await wrapper.findAll('.git-update-strategies button')[0]!.trigger('click')
+      await wrapper.get('.git-update-view footer .primary').trigger('click')
+      expect(wrapper.emitted('updateBranch')?.[0]).toEqual(['merge', 'feature'])
+      expect(confirmDialog()).toBeNull()
+
+      await wrapper.findAll('.git-update-strategies button')[1]!.trigger('click')
+      await wrapper.get('.git-update-view footer .primary').trigger('click')
+      expect(wrapper.emitted('updateBranch')).toHaveLength(1)
+      expect(confirmDialog()?.getAttribute('role')).toBe('alertdialog')
+      expect(confirmDialog()?.textContent).toContain('将把 main 变基到 feature')
+      confirmDialog()!.querySelector<HTMLButtonElement>('.dialog-actions button')!.click()
+      await nextTick()
+      expect(confirmDialog()).toBeNull()
+      expect(wrapper.emitted('updateBranch')).toHaveLength(1)
+
+      await wrapper.get('.git-update-view footer .primary').trigger('click')
+      confirmDialog()!.querySelector<HTMLButtonElement>('.danger-action')!.click()
+      await nextTick()
+      expect(wrapper.emitted('updateBranch')?.[1]).toEqual(['rebase', 'feature'])
+
+      await wrapper.setProps({ update: { ...update, operationState: 'Merge' } })
+      await wrapper.get('.git-operation-alert .danger').trigger('click')
+      expect(wrapper.emitted('abortOperation')).toBeUndefined()
+      expect(confirmDialog()?.textContent).toContain('中止合并？')
+      confirmDialog()!.querySelector<HTMLButtonElement>('.danger-action')!.click()
+      await nextTick()
+      expect(wrapper.emitted('abortOperation')).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('names per-file stage buttons and keeps the commit shortcut out of IME composition', async () => {
+    const entry = {
+      relativePath: 'src/App.vue',
+      originalRelativePath: null,
+      status: 'MM',
+      indexStatus: 'M',
+      workingTreeStatus: 'M',
+      kind: 'Modified' as const,
+      isStaged: true,
+      isUnstaged: true,
+      isUntracked: false,
+      isBinary: false,
+      addedLines: 1,
+      deletedLines: 1,
+    }
+    const wrapper = mount(WorkspaceGitPanel, {
+      props: {
+        workingDirectory: 'D:\\work',
+        update: {
+          requestId: 'git-a11y',
+          workingDirectory: 'D:\\work',
+          isRepository: true,
+          repositoryRoot: 'D:\\work',
+          branch: 'main',
+          isDetached: false,
+          entries: [entry],
+          error: null,
+        },
+        historyUpdate: null,
+        actionResult: null,
+        pendingAction: null,
+      },
+    })
+
+    const actions = wrapper.findAll('.git-change-action')
+    expect(actions.map(action => action.attributes('aria-label'))).toEqual([
+      '取消暂存 src/App.vue',
+      '暂存 src/App.vue',
+    ])
+    expect(actions.every(action => action.get('span').attributes('aria-hidden') === 'true')).toBe(true)
+
+    const commitInput = wrapper.get('.git-commit-form textarea')
+    await commitInput.setValue('fix: 输入法')
+    await commitInput.trigger('keydown', { key: 'Enter', ctrlKey: true, isComposing: true })
+    expect(wrapper.emitted('commit')).toBeUndefined()
+    await commitInput.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    expect(wrapper.emitted('commit')?.[0]).toEqual(['fix: 输入法'])
   })
 })

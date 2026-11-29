@@ -91,7 +91,7 @@
     <SolidColorBrush x:Key="SelectionStrongBrush" Color="{DynamicResource ColorNeutral700}" />
     <SolidColorBrush x:Key="StrokeBrush" Color="{DynamicResource ColorNeutral750}" />
     <SolidColorBrush x:Key="StrokeStrongBrush" Color="{DynamicResource ColorNeutral650}" />
-    <SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral600}" />
+    <SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral350}" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource ColorNeutral100}" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource ColorNeutral350}" />
     <SolidColorBrush x:Key="TextMutedBrush" Color="{DynamicResource ColorNeutral400}" />

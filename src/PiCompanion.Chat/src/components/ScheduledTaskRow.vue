@@ -48,11 +48,10 @@ const frequency = computed(() => {
   }
   if (scheduledTask.frequency === 'Daily') return t('每天 {time}', { time })
   if (scheduledTask.frequency === 'Weekdays') return t('工作日 {time}', { time })
-  const days = [
+  const days = new Intl.ListFormat(locale.value, { style: 'narrow', type: 'conjunction' }).format([
     [1, '周一'], [2, '周二'], [4, '周三'], [8, '周四'], [16, '周五'], [32, '周六'], [64, '周日'],
   ].filter(([bit]) => (scheduledTask.daysOfWeek & Number(bit)) !== 0)
-    .map(([, label]) => t(String(label)))
-    .join('、')
+    .map(([, label]) => t(String(label))))
   return t('每周 {days} {time}', { days, time })
 })
 

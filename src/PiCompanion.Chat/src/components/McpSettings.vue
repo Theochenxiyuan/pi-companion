@@ -265,24 +265,24 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 
         <form v-else-if="editing" class="mcp-editor" @submit.prevent="save">
           <h2>{{ t(original ? '编辑服务' : '添加服务') }}</h2>
-          <div class="mcp-field"><span class="mcp-label">{{ t('名称') }}</span><UiInput v-model="name" :disabled="!!original || !!pending" autocomplete="off" placeholder="my-service" /></div>
+          <label class="mcp-field"><span class="mcp-label">{{ t('名称') }}</span><UiInput v-model="name" :disabled="!!original || !!pending" autocomplete="off" placeholder="my-service" /></label>
           <template v-if="!original?.isOverride">
             <div class="mcp-kind" role="group" :aria-label="t('连接方式')"><UiButton type="button" :class="{ active: kind === 'remote' }" :disabled="!!pending" @click="changeKind('remote')">{{ t('远程') }}</UiButton><UiButton type="button" :class="{ active: kind === 'local' }" :disabled="!!pending" @click="changeKind('local')">{{ t('本地') }}</UiButton></div>
-            <div v-if="kind === 'remote'" class="mcp-field"><span class="mcp-label">{{ t('服务地址') }}</span><UiInput v-model="url" :disabled="!!pending" placeholder="https://example.com/mcp" /></div>
-            <div v-else class="mcp-field"><span class="mcp-label">{{ t('启动命令') }}</span><UiInput v-model="command" :disabled="!!pending" placeholder="npx -y @example/mcp-server" /></div>
+            <label v-if="kind === 'remote'" class="mcp-field"><span class="mcp-label">{{ t('服务地址') }}</span><UiInput v-model="url" :disabled="!!pending" placeholder="https://example.com/mcp" /></label>
+            <label v-else class="mcp-field"><span class="mcp-label">{{ t('启动命令') }}</span><UiInput v-model="command" :disabled="!!pending" placeholder="npx -y @example/mcp-server" /></label>
           </template>
           <p v-else class="mcp-address">{{ t('个人服务') }} · {{ url || command }}</p>
           <div class="mcp-enabled"><span>{{ t('启用') }}</span><UiSwitch v-model="enabled" :disabled="!!pending" :aria-label="t('启用服务')" /></div>
           <details class="mcp-advanced"><summary>{{ t('高级设置') }}</summary>
             <div class="mcp-advanced-content">
             <template v-if="!original?.isOverride">
-            <div v-if="kind === 'local'" class="mcp-field"><span class="mcp-label">{{ t('运行目录') }}</span><UiInput v-model="directory" :disabled="!!pending" :placeholder="t('当前工作区')" /></div>
+            <label v-if="kind === 'local'" class="mcp-field"><span class="mcp-label">{{ t('运行目录') }}</span><UiInput v-model="directory" :disabled="!!pending" :placeholder="t('当前工作区')" /></label>
             <div class="mcp-pairs"><span class="mcp-label">{{ t(kind === 'local' ? '环境变量' : '请求头') }}</span><div v-for="(pair, index) in pairs" :key="index" class="mcp-pair"><UiInput v-model="pair.key" :disabled="!!pending" :aria-label="t('名称')" :placeholder="t('名称')" /><UiInput v-model="pair.value" :disabled="!!pending" :type="pair.revealed ? 'text' : 'password'" :aria-label="t('值')" :placeholder="t('值')" autocomplete="off" /><UiButton type="button" :aria-label="t(pair.revealed ? '隐藏' : '显示')" @click="pair.revealed = !pair.revealed">{{ pair.revealed ? '◉' : '○' }}</UiButton><UiButton type="button" :disabled="!!pending" :aria-label="t('移除')" @click="pairs.splice(index, 1)">×</UiButton></div><UiButton type="button" :disabled="!!pending" @click="pairs.push({ key: '', value: '', revealed: false })">{{ t('添加一项') }}</UiButton></div>
             </template>
             <div class="mcp-field"><span class="mcp-label">{{ t('调用方式') }}</span><UiSelect :ariaLabelText="t('调用方式')" v-model="exposure" :disabled="!!pending" :options="[{ value: 'deferred', label: t('按需加载') }, { value: 'direct', label: t('直接调用') }, { value: 'codemode', label: t('批量调用') }, { value: 'hidden', label: t('隐藏工具') }]" /></div>
             <template v-if="!original?.isOverride">
-            <div class="mcp-field"><span class="mcp-label">{{ t('等待时间（秒）') }}</span><UiInput v-model.number="timeout" type="number" min="1" max="3600" :disabled="!!pending" /></div>
-            <template v-if="kind === 'remote'"><div class="mcp-field"><span class="mcp-label">{{ t('登录客户端 ID') }}</span><UiInput v-model="oauthClientId" :disabled="!!pending" autocomplete="off" /></div><div class="mcp-field"><span class="mcp-label">{{ t('登录客户端密钥') }}</span><UiInput v-model="oauthClientSecret" type="password" :disabled="!!pending" autocomplete="off" /></div><div class="mcp-field"><span class="mcp-label">{{ t('登录回调地址') }}</span><UiInput v-model="oauthCallbackUrl" :disabled="!!pending" placeholder="http://127.0.0.1:8080/callback" /></div></template>
+            <label class="mcp-field"><span class="mcp-label">{{ t('等待时间（秒）') }}</span><UiInput v-model.number="timeout" type="number" min="1" max="3600" :disabled="!!pending" /></label>
+            <template v-if="kind === 'remote'"><label class="mcp-field"><span class="mcp-label">{{ t('登录客户端 ID') }}</span><UiInput v-model="oauthClientId" :disabled="!!pending" autocomplete="off" /></label><label class="mcp-field"><span class="mcp-label">{{ t('登录客户端密钥') }}</span><UiInput v-model="oauthClientSecret" type="password" :disabled="!!pending" autocomplete="off" /></label><label class="mcp-field"><span class="mcp-label">{{ t('登录回调地址') }}</span><UiInput v-model="oauthCallbackUrl" :disabled="!!pending" placeholder="http://127.0.0.1:8080/callback" /></label></template>
             </template>
             </div>
           </details>

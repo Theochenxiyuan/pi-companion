@@ -31,6 +31,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
 const menu = ref<HTMLElement | null>(null)
 const searchInput = ref<HTMLInputElement | null>(null)
 const open = ref(false)
@@ -84,7 +85,14 @@ function closeFromOutside(event: PointerEvent) {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') open.value = false
+  if (!open.value || event.key !== 'Escape' || event.isComposing) return
+  // Captured on window so the open menu consumes Escape before any enclosing
+  // dialog or app-level shortcut can treat it as "close everything".
+  event.preventDefault()
+  event.stopPropagation()
+  const focusWasInside = Boolean(menu.value?.contains(document.activeElement))
+  open.value = false
+  if (focusWasInside || document.activeElement === document.body) trigger.value?.focus()
 }
 
 function updateMenuPosition() {
@@ -144,14 +152,14 @@ watch(() => props.disabled, (disabled) => {
 
 onMounted(() => {
   window.addEventListener('pointerdown', closeFromOutside)
-  window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('keydown', handleKeydown, true)
   window.addEventListener('resize', updateOpenMenuPosition)
   window.addEventListener('scroll', updateOpenMenuPosition, true)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', closeFromOutside)
-  window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('keydown', handleKeydown, true)
   window.removeEventListener('resize', updateOpenMenuPosition)
   window.removeEventListener('scroll', updateOpenMenuPosition, true)
 })
@@ -164,6 +172,7 @@ onBeforeUnmount(() => {
     :class="{ open, 'opens-top': placement === 'top', 'align-end': align === 'end', 'danger-selected': selectedTone === 'danger' }"
   >
     <button
+      ref="trigger"
       class="app-select-trigger"
       type="button"
       :disabled="disabled"

@@ -186,7 +186,7 @@ describe('ConversationRun summary', () => {
       },
     })
 
-    expect(wrapper.get('.message.agent > header strong').text()).toBe('GPT-5.6 Sol (High)')
+    expect(wrapper.get('.message.agent > header strong').text()).toBe('GPT-5.6 Sol (高)')
   })
 
   it('shows thinking, tools, and web search as separate non-zero summary counters', () => {

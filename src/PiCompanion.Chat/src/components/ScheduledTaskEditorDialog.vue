@@ -181,8 +181,8 @@ function save() {
 
 <style scoped>
 .scheduled-task-editor-body { gap: 18px; }
-.scheduled-task-editor-body label { display: grid; gap: 6px; }
-.scheduled-task-editor-body label > span { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+.scheduled-task-editor-body label:not(.ui-switch-field) { display: grid; gap: 6px; }
+.scheduled-task-editor-body label:not(.ui-switch-field) > span { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 .scheduled-editor-section { display: grid; min-width: 0; gap: 14px; padding-top: 17px; border-top: 1px solid var(--color-border-subtle); }
 .scheduled-editor-section h3 { margin: 0; color: var(--color-text-primary); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-semibold); }
 .scheduled-source-tabs { display: inline-flex; width: fit-content; gap: 2px; padding: 3px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-1); }

@@ -707,7 +707,7 @@
                                     Click="OnCancelFullAccessClick" />
                             <Button Content="启用完全访问"
                                     Background="{DynamicResource DangerBrush}"
-                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    Foreground="{DynamicResource TextInverseBrush}"
                                     Click="OnConfirmFullAccessClick" />
                         </StackPanel>
                     </StackPanel>

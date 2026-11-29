@@ -10,6 +10,7 @@
 - [`skill-management-implementation-plan.md`](skill-management-implementation-plan.md)：Skill 管理最终交付边界。
 - [`included-pi-extensions.md`](included-pi-extensions.md)：随应用分发的 Pi Extension 与第三方披露。
 - [`ui-system.md`](ui-system.md)：当前 UI token、共享组件和维护方式。
+- [`ui-audit-remediation-plan.md`](ui-audit-remediation-plan.md)：2026-11 UI 全面审核结论与分阶段修复计划。条目均为待实施计划，不代表已经交付。
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md) 与 [`../SECURITY.md`](../SECURITY.md)：贡献和安全报告流程。
 
 精确的 Bridge 协议版本、运行上下文 schema、依赖版本和测试数量不在索引中重复维护，分别以协议常量、项目配置、lockfile 和当前 CI 为准。

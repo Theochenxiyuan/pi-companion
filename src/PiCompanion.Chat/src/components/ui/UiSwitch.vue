@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
-import { computed, useAttrs } from 'vue'
+import { computed, useAttrs, useId, useSlots } from 'vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -16,13 +16,27 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
-const controlAttrs = computed(() => Object.fromEntries(
-  Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style'),
-))
+const slots = useSlots()
+const labelId = useId()
+const hasLabel = computed(() => Boolean(slots.default))
+const controlAttrs = computed(() => {
+  const control: Record<string, unknown> = Object.fromEntries(
+    Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style'),
+  )
+  if (hasLabel.value && control['aria-label'] == null && control['aria-labelledby'] == null) {
+    control['aria-labelledby'] = labelId
+  }
+  return control
+})
 </script>
 
 <template>
-  <span class="ui-switch-field" :class="$attrs.class" :style="$attrs.style">
+  <component
+    :is="hasLabel ? 'label' : 'span'"
+    class="ui-switch-field"
+    :class="[$attrs.class, { 'has-label': hasLabel }]"
+    :style="$attrs.style"
+  >
     <SwitchRoot
       v-bind="controlAttrs"
       :model-value="modelValue"
@@ -32,6 +46,6 @@ const controlAttrs = computed(() => Object.fromEntries(
     >
       <SwitchThumb class="ui-switch-thumb" />
     </SwitchRoot>
-    <span v-if="$slots.default" class="ui-switch-label"><slot /></span>
-  </span>
+    <span v-if="hasLabel" :id="labelId" class="ui-switch-label"><slot /></span>
+  </component>
 </template>

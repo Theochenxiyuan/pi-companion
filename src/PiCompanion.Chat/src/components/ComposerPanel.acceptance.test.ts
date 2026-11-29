@@ -143,6 +143,24 @@ describe('ComposerPanel options', () => {
     expect(wrapper.get('.send-button').text()).toContain('加入')
   })
 
+  it('ignores Enter and Escape while an IME composition is active', async () => {
+    const wrapper = shallowMount(ComposerPanel, {
+      props: createProps({ prompt: '/' }),
+    })
+    const textarea = wrapper.get('.composer > textarea')
+    const suggestionCount = wrapper.findAll('.composer-suggestions [role="option"]').length
+    expect(suggestionCount).toBeGreaterThan(0)
+
+    await textarea.trigger('keydown', { key: 'Enter', isComposing: true })
+    await textarea.trigger('keydown', { key: 'Enter', keyCode: 229 })
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('/')
+    await textarea.trigger('keydown', { key: 'Escape', isComposing: true })
+    expect(wrapper.findAll('.composer-suggestions [role="option"]')).toHaveLength(suggestionCount)
+
+    await wrapper.setProps({ prompt: '补充检查测试' })
+    await textarea.trigger('keydown', { key: 'Enter', ctrlKey: true, isComposing: true })
+    expect(wrapper.emitted('submit')).toBeUndefined()
+  })
   it('keeps commands and skill names in separate completion levels', async () => {
     const wrapper = shallowMount(ComposerPanel, {
       props: createProps({
@@ -308,10 +326,10 @@ describe('ComposerPanel options', () => {
 
     expect(actions.map(button => button.text())).toEqual(['立即调整', '定为后续', '', ''])
     expect(wrapper.get('button[aria-label="编辑"]').find('svg').exists()).toBe(true)
-    expect(wrapper.get('button[aria-label="取消"]').find('svg').exists()).toBe(true)
+    expect(wrapper.get('button[aria-label="移除待发送消息"]').find('svg').exists()).toBe(true)
     await actions[0].trigger('click')
     await actions[1].trigger('click')
-    await wrapper.get('button[aria-label="取消"]').trigger('click')
+    await wrapper.get('button[aria-label="移除待发送消息"]').trigger('click')
     expect(wrapper.emitted('dispatchLocalMessage')).toEqual([
       ['message-1', 'steer'],
       ['message-1', 'follow-up'],

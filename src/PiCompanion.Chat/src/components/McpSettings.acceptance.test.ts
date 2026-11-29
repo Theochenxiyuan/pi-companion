@@ -34,6 +34,12 @@ describe('MCP settings', () => {
     const wrapper = await ready()
     await wrapper.findAll('button').find(button => button.text() === '编辑')!.trigger('click')
     expect(wrapper.get('input[aria-label="值"]').attributes('type')).toBe('password')
+    const fields = wrapper.findAll('.mcp-editor .mcp-field').filter(field => field.find('input').exists())
+    expect(fields.length).toBeGreaterThanOrEqual(6)
+    for (const field of fields) {
+      expect(field.element.tagName).toBe('LABEL')
+      expect(field.get('.mcp-label').text()).not.toBe('')
+    }
     await wrapper.get('form').trigger('submit')
     const request = wrapper.emitted('request')!.at(-1)![0] as Record<string, unknown>
     expect(request).toMatchObject({ action: 'save', scope: 'global', originalName: 'docs', revision: 'global-revision', config: { headers: { 'X-Token': 'secret-value' }, exposure: 'deferred' } })

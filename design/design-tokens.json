@@ -99,7 +99,7 @@
     "borderSubtle": "tone-6",
     "borderDefault": "tone-8",
     "borderStrong": "tone-9",
-    "focusRing": "tone-9",
+    "focusRing": "tone-12",
     "textPrimary": "tone-15",
     "textSecondary": "tone-12",
     "textTertiary": "tone-11",
@@ -183,6 +183,7 @@
         "overlay": "rgb(0 0 0 / 64%)",
         "overlayStrong": "rgb(0 0 0 / 72%)",
         "overlaySolid": "rgb(11 11 11 / 88%)",
+        "onOverlay": "#f4f4f4",
         "highlightSubtle": "rgb(255 255 255 / 7%)",
         "controlInkMuted": "rgb(20 20 20 / 28%)",
         "successHalo": "rgb(114 169 135 / 11%)"
@@ -208,7 +209,7 @@
         "#c9c9c9",
         "#b5b5b5",
         "#8a8a8a",
-        "#737373",
+        "#6b6b6b",
         "#5f5f5f",
         "#4c4c4c",
         "#353535",
@@ -266,6 +267,7 @@
         "overlay": "rgb(0 0 0 / 64%)",
         "overlayStrong": "rgb(0 0 0 / 72%)",
         "overlaySolid": "rgb(11 11 11 / 88%)",
+        "onOverlay": "#f4f4f4",
         "highlightSubtle": "rgb(0 0 0 / 5%)",
         "controlInkMuted": "rgb(247 247 247 / 34%)",
         "successHalo": "rgb(47 111 69 / 11%)"

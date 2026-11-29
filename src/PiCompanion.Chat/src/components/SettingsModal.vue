@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { UiButton, UiDialog, UiInput, UiSelect, UiSwitch } from '@/components/ui'
 import type { UiSelectOption } from '@/components/ui/UiSelect.vue'
-import { coerceThinkingLevel } from '@/utils/thinkingLevels'
+import { coerceThinkingLevel, thinkingLevelLabel } from '@/utils/thinkingLevels'
 import { useI18n } from '@/i18n'
 import type {
   PiCompanionSettings,
@@ -211,10 +211,11 @@ const modelOptions = computed<UiSelectOption[]>(() => visibleModels.value.map(mo
   tooltip: modelTooltip(model),
 })))
 
-const languageOptions = computed<UiSelectOption[]>(() => [
-  { value: 'zh-CN', label: t('简体中文') },
-  { value: 'en-US', label: t('英语') },
-])
+// Language names stay in their own language so users can find theirs from any UI locale.
+const languageOptions: UiSelectOption[] = [
+  { value: 'zh-CN', label: '简体中文' },
+  { value: 'en-US', label: 'English' },
+]
 const themeOptions = computed<UiSelectOption[]>(() => [
   { value: 'system', label: t('跟随系统') },
   { value: 'light', label: t('浅色') },
@@ -893,7 +894,7 @@ function formatRecycleDate(task: TaskHistoryEntry) {
 }
 
 function thinkingLabel(level: string) {
-  return ({ off: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max' } as Record<string, string>)[level] ?? level
+  return thinkingLevelLabel(level)
 }
 
 function modelTooltip(model: SettingsSnapshot['pi']['models'][number]) {

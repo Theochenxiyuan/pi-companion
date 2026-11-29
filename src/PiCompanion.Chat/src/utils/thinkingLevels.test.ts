@@ -1,5 +1,17 @@
-import { describe, expect, it } from 'vitest'
-import { coerceThinkingLevel } from './thinkingLevels'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLocale } from '@/i18n'
+import { coerceThinkingLevel, thinkingLevelLabel, thinkingLevelOrder } from './thinkingLevels'
+
+describe('thinkingLevelLabel', () => {
+  afterEach(() => setLocale('zh-CN'))
+
+  it('follows the interface language', () => {
+    expect(thinkingLevelOrder.map(thinkingLevelLabel)).toEqual(['关闭', '最小', '低', '中', '高', '超高', '最大'])
+    setLocale('en-US')
+    expect(thinkingLevelOrder.map(thinkingLevelLabel)).toEqual(['None', 'Minimal', 'Low', 'Medium', 'High', 'Xhigh', 'Max'])
+    expect(thinkingLevelLabel('custom')).toBe('custom')
+  })
+})
 
 describe('coerceThinkingLevel', () => {
   it('keeps a supported level', () => {

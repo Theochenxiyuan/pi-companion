@@ -88,7 +88,7 @@ import { useAttachmentDrop } from '@/composables/useAttachmentDrop'
 import { useAttachmentPaste } from '@/composables/useAttachmentPaste'
 import { useSidebarResize } from '@/composables/useSidebarResize'
 import { useTaskManagement } from '@/composables/useTaskManagement'
-import { coerceThinkingLevel } from '@/utils/thinkingLevels'
+import { coerceThinkingLevel, thinkingLevelLabel } from '@/utils/thinkingLevels'
 import { sessionStatisticsAutoLoadMode } from '@/utils/taskStatus'
 import { useI18n } from '@/i18n'
 import { applyTheme, clearTheme, resolveTheme, systemThemeQuery } from '@/theme'
@@ -1169,6 +1169,8 @@ function confirmHideWorkspace() {
 }
 
 function handleGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && event.defaultPrevented) return
+
   if (event.key === 'Escape' && hidingWorkspaceId.value) {
     hidingWorkspaceId.value = null
     return
@@ -1179,10 +1181,8 @@ function handleGlobalKeydown(event: KeyboardEvent) {
     return
   }
 
-  if (event.key === 'Escape' && settingsOpen.value) {
-    settingsOpen.value = false
-    return
-  }
+  // SettingsModal owns Escape so nested selects and confirmations close first.
+  if (event.key === 'Escape' && settingsOpen.value) return
 
   if (event.key === 'Escape' && (renameTaskTarget.value || confirmAction.value)) {
     renameTaskTarget.value = null
@@ -1520,10 +1520,6 @@ function normalizeThinkingLevel(value: string): PiThinkingLevel {
     中: 'medium', medium: 'medium', 高: 'high', high: 'high', 超高: 'xhigh', xhigh: 'xhigh',
     最大: 'max', max: 'max',
   } as Record<string, PiThinkingLevel>)[value.trim().toLocaleLowerCase()] ?? 'high'
-}
-
-function thinkingLevelLabel(value: string) {
-  return ({ off: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max' } as Record<string, string>)[value] ?? value
 }
 
 function applyAgentDefaults() {

@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { setLocale } from '@/i18n'
 import ScheduledTasksView from './ScheduledTasksView.vue'
 import type { ScheduledTask } from '@/types/bridge'
 
@@ -66,6 +68,22 @@ describe('ScheduledTasksView', () => {
     expect(wrapper.get('.scheduled-task-result').text()).toBe('最近一次已创建任务')
     expect(wrapper.get('[role="switch"]').attributes('aria-label')).toBe('暂停定时任务')
     expect(wrapper.get('.scheduled-task-actions .ui-button--secondary').text()).toBe('立即运行')
+  })
+
+  it('formats weekly days with the list separator of the current language', async () => {
+    const weekly = { ...scheduledTask, frequency: 'Weekly' as const, daysOfWeek: 1 | 4 | 16 }
+    const wrapper = mount(ScheduledTasksView, {
+      props: { ...baseProps, scheduledTasks: [weekly] },
+    })
+
+    try {
+      expect(wrapper.get('.scheduled-task-frequency').text()).toBe('每周 周一、周三、周五 09:00')
+      setLocale('en-US')
+      await nextTick()
+      expect(wrapper.get('.scheduled-task-frequency').text()).toBe('Every Mon, Wed, Fri at 09:00 AM')
+    } finally {
+      setLocale('zh-CN')
+    }
   })
 
   it('keeps task actions reachable while a scheduled task request is pending', async () => {

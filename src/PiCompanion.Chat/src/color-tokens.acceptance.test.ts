@@ -73,3 +73,89 @@ describe('color design tokens', () => {
     expect(nativeImplementation).not.toMatch(/#[\da-f]{3,8}\b/iu)
   })
 })
+
+type ThemeTokens = {
+  tones: string[]
+  status: { danger: { default: string } }
+  effects: Record<string, string>
+}
+const parsedTokens = JSON.parse(tokenSource) as {
+  semanticRoles: Record<string, string>
+  themes: Record<'dark' | 'light', ThemeTokens>
+}
+
+function parseColor(value: string): [number, number, number, number] {
+  const hex = /^#([\da-f]{6})$/iu.exec(value)
+  if (hex) {
+    const channel = (index: number) => Number.parseInt(hex[1]!.slice(index, index + 2), 16)
+    return [channel(0), channel(2), channel(4), 1]
+  }
+  const rgb = /^rgb\((\d+) (\d+) (\d+)(?: \/ (\d+)%)?\)$/u.exec(value)
+  if (!rgb) throw new Error(`Unsupported color ${value}`)
+  return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] ? Number(rgb[4]) / 100 : 1]
+}
+
+function composite(foreground: string, background: string) {
+  const [r, g, b, alpha] = parseColor(foreground)
+  const [br, bg, bb] = parseColor(background)
+  const mix = (top: number, bottom: number) => Math.round(top * alpha + bottom * (1 - alpha))
+  return `#${[mix(r, br), mix(g, bg), mix(b, bb)].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
+}
+
+function luminance(value: string) {
+  const [r, g, b] = parseColor(value).map(channel => {
+    const srgb = channel / 255
+    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+function contrast(first: string, second: string) {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (lighter! + 0.05) / (darker! + 0.05)
+}
+
+function role(theme: ThemeTokens, name: string) {
+  const tone = Number(parsedTokens.semanticRoles[name]!.replace('tone-', ''))
+  return theme.tones[tone - 1]!
+}
+
+describe.each(['dark', 'light'] as const)('%s theme contrast', themeName => {
+  const theme = parsedTokens.themes[themeName]
+  const backgrounds = ['bgCanvas', 'bgSidebar', 'bgSurface', 'bgElevated']
+
+  it.each(['textPrimary', 'textSecondary', 'textTertiary'])('keeps %s readable on every base surface', text => {
+    for (const background of backgrounds) {
+      expect(contrast(role(theme, text), role(theme, background)), `${text} on ${background}`)
+        .toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps the focus ring visible on every base surface', () => {
+    for (const background of backgrounds) {
+      expect(contrast(role(theme, 'focusRing'), role(theme, background)), `focusRing on ${background}`)
+        .toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('keeps overlay foregrounds readable regardless of the content underneath', () => {
+    for (const underlying of [theme.tones[0]!, theme.tones[15]!, '#ffffff', '#000000']) {
+      const overlay = composite(theme.effects.overlaySolid!, underlying)
+      expect(contrast(theme.effects.onOverlay!, overlay)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps inverse text readable on solid danger buttons', () => {
+    expect(contrast(role(theme, 'textInverse'), theme.status.danger.default)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('contrast-sensitive usages', () => {
+  it('uses the fixed overlay foreground and inverse danger button text', () => {
+    expect(source('./styles.css')).toContain('background: var(--color-overlay-solid); color: var(--color-on-overlay); }')
+    expect(source('./styles.css')).not.toMatch(/overlay-solid\); color: var\(--color-text-primary\)/u)
+    expect(nativeImplementation).toMatch(/Content="启用完全访问"\s+Background="\{DynamicResource DangerBrush\}"\s+Foreground="\{DynamicResource TextInverseBrush\}"/u)
+    expect(nativeTokens).toContain('<SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral350}" />')
+    expect(nativeThemeManager).toContain('SetBrush("FocusBrush", palette.Tones[11]);')
+  })
+})

@@ -152,7 +152,7 @@ internal sealed class ThemeManager : IDisposable
         SetBrush("SelectionStrongBrush", palette.Tones[6]);
         SetBrush("StrokeBrush", palette.Tones[5]);
         SetBrush("StrokeStrongBrush", palette.Tones[7]);
-        SetBrush("FocusBrush", palette.Tones[8]);
+        SetBrush("FocusBrush", palette.Tones[11]);
         SetBrush("TextPrimaryBrush", palette.Tones[14]);
         SetBrush("TextSecondaryBrush", palette.Tones[11]);
         SetBrush("TextMutedBrush", palette.Tones[10]);

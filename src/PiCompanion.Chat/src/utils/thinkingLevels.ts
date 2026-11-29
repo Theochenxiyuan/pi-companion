@@ -1,4 +1,5 @@
 import type { PiThinkingLevel } from '@/types/bridge'
+import { localeCode } from '@/i18n'
 
 export const thinkingLevelOrder: PiThinkingLevel[] = [
   'off',
@@ -10,8 +11,17 @@ export const thinkingLevelOrder: PiThinkingLevel[] = [
   'max',
 ]
 
-export function thinkingLevelLabel(value: string) {
-  return ({
+const thinkingLevelLabels: Record<'zh-CN' | 'en-US', Record<string, string>> = {
+  'zh-CN': {
+    off: '关闭',
+    minimal: '最小',
+    low: '低',
+    medium: '中',
+    high: '高',
+    xhigh: '超高',
+    max: '最大',
+  },
+  'en-US': {
     off: 'None',
     minimal: 'Minimal',
     low: 'Low',
@@ -19,7 +29,11 @@ export function thinkingLevelLabel(value: string) {
     high: 'High',
     xhigh: 'Xhigh',
     max: 'Max',
-  } as Record<string, string>)[value] ?? value
+  },
+}
+
+export function thinkingLevelLabel(value: string) {
+  return thinkingLevelLabels[localeCode()][value] ?? value
 }
 
 export function coerceThinkingLevel(

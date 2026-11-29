@@ -152,6 +152,11 @@ const neutralResourceNames = [
   '600', '500', '400', '350', '300', '200', '100', '50',
 ]
 
+function neutralResourceForRole(role) {
+  const tone = Number(source.semanticRoles[role].replace('tone-', ''))
+  return `ColorNeutral${neutralResourceNames[tone - 1]}`
+}
+
 function xamlColor(key, value) {
   return `    <Color x:Key="${key}">${normalizeHex(value)}</Color>`
 }
@@ -245,7 +250,7 @@ function generateWpf() {
     '    <SolidColorBrush x:Key="SelectionStrongBrush" Color="{DynamicResource ColorNeutral700}" />',
     '    <SolidColorBrush x:Key="StrokeBrush" Color="{DynamicResource ColorNeutral750}" />',
     '    <SolidColorBrush x:Key="StrokeStrongBrush" Color="{DynamicResource ColorNeutral650}" />',
-    '    <SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral600}" />',
+    `    <SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ${neutralResourceForRole('focusRing')}}" />`,
     '    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource ColorNeutral100}" />',
     '    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{DynamicResource ColorNeutral350}" />',
     '    <SolidColorBrush x:Key="TextMutedBrush" Color="{DynamicResource ColorNeutral400}" />',

@@ -5,6 +5,7 @@ import ComposerActionMenu from '@/components/ComposerActionMenu.vue'
 import type { ComposerCommandName, ComposerSkillOption } from '@/composerCommands'
 import type { ComposerAttachment, LocalQueuedMessage, PermissionMode, PiThinkingLevel } from '@/types/bridge'
 import { useI18n } from '@/i18n'
+import { isImeComposing } from '@/utils/keyboard'
 
 const { t } = useI18n()
 
@@ -203,6 +204,7 @@ const autoStartRemainingSeconds = computed(() => {
 })
 
 function handleKeydown(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
   if (canSubmit.value && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault()
     submitPrompt()
@@ -410,8 +412,8 @@ defineExpose({ focus: () => input.value?.focus() })
               <UiButton
                 type="button"
                 class="local-queue-icon-action danger"
-                :aria-label="t('取消')"
-                :title="t('取消')"
+                :aria-label="t('移除待发送消息')"
+                :title="t('移除待发送消息')"
                 @click="$emit('removeLocalMessage', item.id)"
               >
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 5.5h11M8 5.5V4h4v1.5M6.2 5.5l.6 10h6.4l.6-10M8.5 8.5v4.5M11.5 8.5v4.5" /></svg>

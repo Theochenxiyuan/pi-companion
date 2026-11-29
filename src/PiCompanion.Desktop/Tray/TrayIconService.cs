@@ -30,7 +30,7 @@ public sealed class TrayIconService : IDisposable
 
         _notifyIcon = new Forms.NotifyIcon
         {
-            Text = "Pi Companion — Explorer to Composer",
+            Text = "Pi Companion",
             Icon = _icon,
             ContextMenuStrip = menu,
         };

@@ -390,9 +390,9 @@ public partial class MainWindow : Window
         StartLoadingAnimation();
     }
 
-    private void TryRevealChat(bool force = false)
+    private void TryRevealChat()
     {
-        if (!_navigationSucceeded || (!_bridgeReady && !force))
+        if (!_navigationSucceeded || !_bridgeReady)
         {
             return;
         }
@@ -422,7 +422,19 @@ public partial class MainWindow : Window
     private void OnBridgeReadyTimeout(object? sender, EventArgs e)
     {
         _bridgeReadyTimer.Stop();
-        TryRevealChat(force: true);
+        if (_bridgeReady || !_navigationSucceeded)
+        {
+            return;
+        }
+
+        ShowLoadingError(
+            DesktopLocalizer.Text("智能体对话没有响应", "Agent Chat is not responding"),
+            DesktopLocalizer.Text(
+                $"本地界面未能在 {BridgeReadyTimeout.TotalSeconds:0} 秒内完成初始化。可以重试，或复制错误信息用于反馈。",
+                $"The local interface did not finish initializing within {BridgeReadyTimeout.TotalSeconds:0} seconds. Retry, or copy the error details to report the problem."),
+            $"Desktop bridge did not receive BridgeReady within {BridgeReadyTimeout.TotalSeconds:0} seconds after navigation completed.");
+        // Navigation did succeed; keep that state so a late BridgeReady still reveals the chat.
+        _navigationSucceeded = true;
     }
 
     private void ShowLoadingError(string title, string detail, string diagnosticDetail)
