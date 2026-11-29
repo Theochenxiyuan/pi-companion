@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1 已完成（提交 `b3c6198`，见 4.4 实施记录），阶段 2 批次 A（Vue 侧）已实施（见 5.4 实施记录），阶段 2 批次 B（WPF 侧）与阶段 3～4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2 批次 A 已提交，阶段 2 批次 B（WPF 侧）已实施（见 5.4 实施记录），阶段 3～4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -152,9 +152,9 @@
 - `responsive-layout.acceptance.test.ts` 增加：给定视口宽度、侧栏宽度、右侧栏展开状态时，对话区宽度不低于下限，或右侧栏进入抽屉模式。
 - `WindowPlacementCalculatorTests.cs` 增加跨 DPI 显示器与任务选择器钳制用例。
 
-### 5.4 实施记录（批次 A：Vue 侧）
+### 5.4 实施记录
 
-阶段 2 批次 A（Vue 侧 UI-201～UI-205、UI-212 Vue 部分、UI-213）已实施（未提交）；WPF 侧（UI-206～UI-211、UI-212 WPF 部分、UI-214）待下一批次实施。
+阶段 2 的 UI-201～UI-214 已全部实施（批次 A Vue 侧已提交，批次 B WPF 侧待提交）：
 
 | ID | 状态 | 实施说明 |
 | --- | --- | --- |
@@ -163,8 +163,15 @@
 | UI-203 | ✅ | 移除 `.new-task:not(:focus) { font-size: 0 }` 与导航 `font-size: 0` 做法，改为 `.ui-visually-hidden`（兼 CSS 媒体查询兜底），获焦不再撑破 64px 栏宽 |
 | UI-204 | ✅ | `.management-controls` 移除 280px 硬下限，响应断点迁入 `@container (max-width: 740px)` / `@container (max-width: 500px)` 并清除旧的视口 `@media` 覆盖 |
 | UI-205 | ✅ | `SettingsModal.vue` 中 `.agent-model-inputs` 改为 `width: min(360px, 100%)` 并支持收缩，700px 以下 `.agent-model-row` 纵向堆叠 |
-| UI-212 | 🟡 | Vue 侧已完成：`ScheduledTaskRow`（来源、频率、下次运行、时区、最近结果）、`ContextSessionPanel`（Provider / 模型名）、`McpSettings`（服务名与状态）、`SettingsModal`（Provider 名称与 ID、数据目录、日志目录、回收站项）统一补 `title`；WPF 侧（Prompt Composer）留待批次 B |
+| UI-206 | ✅ | `PromptComposerWindow` 最小尺寸降至 `540×480`（默认 `580×600`），打开时按当前显示器工作区动态钳制最小宽高；拖拽缩放改由 `WindowPlacementService.ClampResizeToWorkArea()` 限制在工作区内 |
+| UI-207 | ✅ | 移除叠加在 `PromptTextBox` 右下角的快捷键提示，移至底部按钮栏左侧（无校验错误时显示）；主按钮移除 `IsDefault="True"` 并统一文案为 `开始任务  Ctrl+Enter` / `Start task  Ctrl+Enter` |
+| UI-208 | ✅ | 超出容量的 `+N` 徽章改为可点击按钮 `AttachmentOverflowButton`，弹出 `AttachmentOverflowPopup` 展示全部附件（含不可用标记与逐项移除按钮），支持 Esc 关闭 |
+| UI-209 | ✅ | `MonitorWindow` 折叠态改 `SizeToContent="Height"` + `MinHeight="88"`；结果计数 `ResultActivityCounts` 改为 `WrapPanel`；任务选择器改由 `WindowPlacementService.PositionPopupWithinWorkArea()` 与 `WindowPlacementCalculator.PlacePopupAlignedToTarget()` 钳制在当前显示器 `WorkArea` 内 |
+| UI-210 | ✅ | `PromptComposerWindow` 的工作区信任与完全访问确认弹窗按钮栏均改为 `WrapPanel`，弹窗卡片改 `MaxWidth` + `Margin` 防英文截断 |
+| UI-211 | ✅ | `WindowPlacementState` 新增向后兼容的 `IsPhysicalPixels` 标记，`Capture()` 以物理像素保存正常位置，`Restore()` 通过 Win32 `MonitorFromPoint` + `GetDpiForMonitor` + `WindowPlacementCalculator.ResolveRestoredBounds()` 跨不同 DPI 显示器还原并钳制 |
+| UI-212 | ✅ | Vue 侧（`ScheduledTaskRow`、`ContextSessionPanel`、`McpSettings`、`SettingsModal`）与 WPF 侧（`PromptComposerWindow` 工作目录/信任路径、`MonitorWindow` 目录文本）均补 `title` / `ToolTip`；`ValidationText` 开启 `TextWrapping="Wrap"` |
 | UI-213 | ✅ | `.app-toast-stack` 下移至 `top: 68px; right: 16px` 避开 56px 顶栏操作区，且容器设为 `pointer-events: none`、单条 toast 为 `pointer-events: auto` |
+| UI-214 | ✅ | `MainWindow.xaml` 将 `MinWidth` 从 `940` 降至 `760`，支持 1080p@125% 半屏分屏 |
 
 ---
 

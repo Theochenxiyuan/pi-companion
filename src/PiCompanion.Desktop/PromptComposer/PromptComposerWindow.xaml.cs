@@ -25,6 +25,8 @@ namespace PiCompanion.Desktop.PromptComposer;
 
 public partial class PromptComposerWindow : Window
 {
+    private const double DefaultMinWidth = 540;
+    private const double DefaultMinHeight = 480;
     private const double AttachmentChipWidth = 164;
     private const double AttachmentChipGap = 8;
     private const double AttachmentOverflowWidth = 44;
@@ -87,6 +89,7 @@ public partial class PromptComposerWindow : Window
         WorkingDirectoryText.Text = Environment.CurrentDirectory;
         ThinkingComboBox.SelectionChanged += OnPrewarmInputChanged;
         AttachmentItems.ItemsSource = VisibleAttachments;
+        AllAttachmentItems.ItemsSource = Attachments;
         DesktopLocalizer.Apply(this);
     }
 
@@ -150,6 +153,9 @@ public partial class PromptComposerWindow : Window
 
     private void ShowPlaceAndFocus(Action placeWindow)
     {
+        AttachmentOverflowPopup.IsOpen = false;
+        MinWidth = DefaultMinWidth;
+        MinHeight = DefaultMinHeight;
         if (!IsVisible)
         {
             Show();
@@ -320,8 +326,14 @@ public partial class PromptComposerWindow : Window
     private void OnCancelClick(object sender, RoutedEventArgs e)
     {
         CancelPendingPrewarm();
+        AttachmentOverflowPopup.IsOpen = false;
         _skillCompletion.Close();
         Hide();
+    }
+
+    private void OnAttachmentOverflowClick(object sender, RoutedEventArgs e)
+    {
+        AttachmentOverflowPopup.IsOpen = !AttachmentOverflowPopup.IsOpen;
     }
 
     private void OnRemoveAttachmentClick(object sender, RoutedEventArgs e)
@@ -355,8 +367,10 @@ public partial class PromptComposerWindow : Window
             return;
         }
 
-        Width = Math.Max(MinWidth, ActualWidth + e.HorizontalChange);
-        Height = Math.Max(MinHeight, ActualHeight + e.VerticalChange);
+        WindowPlacementService.ClampResizeToWorkArea(
+            this,
+            ActualWidth + e.HorizontalChange,
+            ActualHeight + e.VerticalChange);
     }
 
     private void OnAttachmentHostSizeChanged(object sender, SizeChangedEventArgs e) => UpdateAttachmentState();
@@ -584,6 +598,14 @@ public partial class PromptComposerWindow : Window
             return;
         }
 
+        if (AttachmentOverflowPopup.IsOpen && e.Key == Key.Escape)
+        {
+            AttachmentOverflowPopup.IsOpen = false;
+            AttachmentOverflowButton.Focus();
+            e.Handled = true;
+            return;
+        }
+
         if (TaskTemplatePopup.IsOpen && e.Key == Key.Escape)
         {
             TaskTemplatePopup.IsOpen = false;
@@ -743,10 +765,12 @@ public partial class PromptComposerWindow : Window
         AttachmentContentPanel.Visibility = hasAttachments ? Visibility.Visible : Visibility.Collapsed;
 
         VisibleAttachments.Clear();
+        AttachmentOverflowCountText.Text = Attachments.Count.ToString(DesktopLocalizer.Culture);
         if (!hasAttachments)
         {
-            AttachmentOverflowBadge.Visibility = Visibility.Collapsed;
-            AttachmentOverflowBadge.ToolTip = null;
+            AttachmentOverflowButton.Visibility = Visibility.Collapsed;
+            AttachmentOverflowButton.ToolTip = null;
+            AttachmentOverflowPopup.IsOpen = false;
             return;
         }
 
@@ -768,12 +792,21 @@ public partial class PromptComposerWindow : Window
         }
 
         var hiddenAttachments = Attachments.Skip(visibleCount).ToArray();
-        AttachmentOverflowBadge.Visibility = hasOverflow ? Visibility.Visible : Visibility.Collapsed;
-        AttachmentOverflowText.Text = $"+{hiddenAttachments.Length}";
-        AttachmentOverflowBadge.ToolTip = hasOverflow
+        AttachmentOverflowButton.Visibility = hasOverflow ? Visibility.Visible : Visibility.Collapsed;
+        AttachmentOverflowButton.Content = $"+{hiddenAttachments.Length}";
+        if (!hasOverflow)
+        {
+            AttachmentOverflowPopup.IsOpen = false;
+        }
+
+        AttachmentOverflowButton.ToolTip = hasOverflow
             ? new TextBlock
             {
-                Text = DesktopLocalizer.Text($"还有 {hiddenAttachments.Length} 个附件", $"{hiddenAttachments.Length} more attachments") +
+                Text = DesktopLocalizer.Text(
+                        $"还有 {hiddenAttachments.Length} 个附件（点击查看或移除）",
+                        hiddenAttachments.Length == 1
+                            ? "1 more attachment (click to view or remove)"
+                            : $"{hiddenAttachments.Length} more attachments (click to view or remove)") +
                     Environment.NewLine + string.Join(Environment.NewLine, hiddenAttachments.Select(attachment => attachment.Path)),
                 MaxWidth = 410,
                 TextWrapping = TextWrapping.Wrap,

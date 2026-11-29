@@ -96,15 +96,9 @@ describe('Monitor expand and collapse behavior', () => {
     expect(pickerItemTemplate).toContain('HorizontalAlignment="Right"')
     expect(pickerItemTemplate).toContain('VerticalAlignment="Center"')
     expect(monitorCode).toContain('(targetSize.Width - popupSize.Width) / 2')
-    expect(monitorCode).toContain('AlignTaskPickerWithoutScreenClamping()')
+    expect(monitorCode).toContain('AlignTaskPickerWithinWorkArea()')
     expect(monitorCode).toContain('target.PointToScreen(')
-    expect(monitorCode).toContain('popupSource.Handle,')
-    expect(monitorCode).toContain('SwpNoSize | SwpNoZOrder | SwpNoActivate')
-    const unconstrainedPickerPlacement = monitorCode.match(
-      /private void AlignTaskPickerWithoutScreenClamping\(\)[\s\S]*?private IReadOnlyList<MonitorTaskChoice>/u,
-    )?.[0]
-    expect(unconstrainedPickerPlacement).not.toContain('WorkArea')
-    expect(unconstrainedPickerPlacement).not.toContain('Math.Clamp')
+    expect(monitorCode).toContain('WindowPlacementService.PositionPopupWithinWorkArea(')
     expect(monitorCode).toContain('TaskPickerAutoCloseDelayMilliseconds = 500')
     expect(monitorCode).toContain('var direction = _taskPickerWheelDelta > 0 ? -1 : 1')
     expect(monitorCode).toContain('var openedForWheel = !TaskPickerPopup.IsOpen')
@@ -145,7 +139,9 @@ describe('Monitor expand and collapse behavior', () => {
     )?.[0]
 
     expect(monitorView).toContain('Width="440"')
-    expect(monitorView).toContain('Height="88"')
+    expect(monitorView).toContain('MinHeight="88"')
+    expect(monitorView).toContain('SizeToContent="Height"')
+    expect(monitorView).toContain('<WrapPanel x:Name="ResultActivityCounts"')
     expect(monitorCode).toContain('private const double CapsuleWidth = 440;')
     expect(monitorCode).toContain('private const double CapsuleHeight = 88;')
     expect(rootBorder).toContain('ContextMenu="{StaticResource MonitorContextMenu}"')
@@ -387,9 +383,10 @@ describe('Monitor expand and collapse behavior', () => {
     expect(expandHandler).toContain('Height = double.NaN;')
     expect(expandHandler).toContain('SizeToContent = SizeToContent.Height;')
     expect(expandHandler).not.toMatch(/^\s*Height = ExpandedMaximumHeight;$/mu)
-    expect(collapseHandler).toContain('SizeToContent = SizeToContent.Manual;')
+    expect(collapseHandler).toContain('SizeToContent = SizeToContent.Height;')
     expect(collapseHandler).toContain('ClearValue(MaxHeightProperty);')
-    expect(collapseHandler).toContain('Height = CapsuleHeight;')
+    expect(collapseHandler).toContain('MinHeight = CapsuleHeight;')
+    expect(collapseHandler).toContain('Height = double.NaN;')
     expect(expandHandler).toContain('ExpandedBody.Visibility = Visibility.Visible;')
     expect(collapseHandler).toContain('ExpandedBody.Visibility = Visibility.Collapsed;')
     expect(monitorCode).toContain('UpdateExpandedHeaderState();')

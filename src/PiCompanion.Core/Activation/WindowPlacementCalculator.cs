@@ -68,4 +68,76 @@ public static class WindowPlacementCalculator
         y = Math.Clamp(y, workArea.Top, workArea.Bottom - height);
         return new PixelRect(x, y, x + width, y + height);
     }
+
+    public static PixelRect PlacePopupAlignedToTarget(
+        ScreenPoint preferredTopLeft,
+        PixelSize popupSize,
+        PixelRect workArea)
+    {
+        if (workArea.Width <= 0 || workArea.Height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(workArea));
+        }
+
+        if (popupSize.Width <= 0 || popupSize.Height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(popupSize));
+        }
+
+        var width = Math.Min(popupSize.Width, workArea.Width);
+        var height = Math.Min(popupSize.Height, workArea.Height);
+        var left = Math.Clamp(preferredTopLeft.X, workArea.Left, workArea.Right - width);
+        var top = Math.Clamp(preferredTopLeft.Y, workArea.Top, workArea.Bottom - height);
+        return new PixelRect(left, top, left + width, top + height);
+    }
+
+    public static PixelRect ResolveRestoredBounds(
+        double savedLeft,
+        double savedTop,
+        double savedWidth,
+        double savedHeight,
+        bool isPhysicalPixels,
+        double minLogicalWidth,
+        double minLogicalHeight,
+        PixelRect targetWorkArea,
+        uint targetMonitorDpi,
+        double legacySourceDpiScale = 1.0)
+    {
+        if (targetWorkArea.Width <= 0 || targetWorkArea.Height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(targetWorkArea));
+        }
+
+        var targetScale = (targetMonitorDpi == 0 ? 96u : targetMonitorDpi) / 96d;
+        var sourceScale = double.IsFinite(legacySourceDpiScale) && legacySourceDpiScale > 0
+            ? legacySourceDpiScale
+            : targetScale;
+
+        int rawLeft;
+        int rawTop;
+        int rawWidth;
+        int rawHeight;
+        if (isPhysicalPixels)
+        {
+            rawLeft = (int)Math.Round(savedLeft);
+            rawTop = (int)Math.Round(savedTop);
+            rawWidth = Math.Max(1, (int)Math.Round(savedWidth));
+            rawHeight = Math.Max(1, (int)Math.Round(savedHeight));
+        }
+        else
+        {
+            rawLeft = (int)Math.Round(savedLeft * sourceScale);
+            rawTop = (int)Math.Round(savedTop * sourceScale);
+            rawWidth = Math.Max(1, (int)Math.Round(savedWidth * targetScale));
+            rawHeight = Math.Max(1, (int)Math.Round(savedHeight * targetScale));
+        }
+
+        var minWidth = Math.Max(1, (int)Math.Round(Math.Max(0, minLogicalWidth) * targetScale));
+        var minHeight = Math.Max(1, (int)Math.Round(Math.Max(0, minLogicalHeight) * targetScale));
+        var width = Math.Clamp(Math.Max(rawWidth, minWidth), 1, targetWorkArea.Width);
+        var height = Math.Clamp(Math.Max(rawHeight, minHeight), 1, targetWorkArea.Height);
+        var left = Math.Clamp(rawLeft, targetWorkArea.Left, targetWorkArea.Right - width);
+        var top = Math.Clamp(rawTop, targetWorkArea.Top, targetWorkArea.Bottom - height);
+        return new PixelRect(left, top, left + width, top + height);
+    }
 }

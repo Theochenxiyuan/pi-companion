@@ -231,7 +231,8 @@ public sealed record WindowPlacementState(
     double Top,
     double Width,
     double Height,
-    bool IsMaximized = false);
+    bool IsMaximized = false,
+    bool IsPhysicalPixels = false);
 
 public sealed class AppSettingsService
 {

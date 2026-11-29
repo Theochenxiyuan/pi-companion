@@ -5,7 +5,8 @@
         Width="440"
         MinWidth="440"
         MaxWidth="440"
-        Height="88"
+        MinHeight="88"
+        SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -322,6 +323,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock x:Name="DirectoryText" Text="尚未选择工作目录" FontSize="{StaticResource TypographySizeCaption}"
+                                   ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock x:Name="ModelText" Grid.Row="1" Text="等待任务" Margin="0,5,0,0" FontSize="{StaticResource TypographySizeCaption}"
                                    Foreground="{DynamicResource TextMutedBrush}" />
@@ -483,8 +485,8 @@
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
-                                    <StackPanel x:Name="ResultActivityCounts" Orientation="Horizontal">
-                                        <Border x:Name="ResultThinkingBadge" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
+                                    <WrapPanel x:Name="ResultActivityCounts" Orientation="Horizontal" Margin="0,0,-7,-6">
+                                        <Border x:Name="ResultThinkingBadge" Margin="0,0,7,6" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="思考" FontSize="{StaticResource TypographySizeCaption}"
                                                            Foreground="{DynamicResource TextMutedBrush}" />
@@ -493,7 +495,7 @@
                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="ResultToolBadge" Margin="7,0,0,0" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
+                                        <Border x:Name="ResultToolBadge" Margin="0,0,7,6" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="工具调用" FontSize="{StaticResource TypographySizeCaption}"
                                                            Foreground="{DynamicResource TextMutedBrush}" />
@@ -502,7 +504,7 @@
                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="ResultWebSearchBadge" Margin="7,0,0,0" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
+                                        <Border x:Name="ResultWebSearchBadge" Margin="0,0,7,6" Padding="7,4" Background="{DynamicResource RaisedBrush}" CornerRadius="5">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="网络搜索" FontSize="{StaticResource TypographySizeCaption}"
                                                            Foreground="{DynamicResource TextMutedBrush}" />
@@ -511,7 +513,7 @@
                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Border>
-                                    </StackPanel>
+                                    </WrapPanel>
 
                                     <StackPanel x:Name="ResultInteractionSection" Margin="0,13,0,0">
                                         <ItemsControl x:Name="ResultInteractionList"

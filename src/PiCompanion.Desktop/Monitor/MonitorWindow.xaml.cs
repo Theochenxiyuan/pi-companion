@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,6 +11,7 @@ using System.Windows.Threading;
 using PiCompanion.Application.Demo;
 using PiCompanion.Application.Persistence;
 using PiCompanion.Application.Settings;
+using PiCompanion.Core.Activation;
 using PiCompanion.Core.Events;
 using PiCompanion.Core.Runs;
 using PiCompanion.Core.Tasks;
@@ -51,9 +51,6 @@ public partial class MonitorWindow : Window
     private const long PbtApmResumeCritical = 0x0006;
     private const long PbtApmResumeSuspend = 0x0007;
     private const long PbtApmResumeAutomatic = 0x0012;
-    private const uint SwpNoSize = 0x0001;
-    private const uint SwpNoZOrder = 0x0004;
-    private const uint SwpNoActivate = 0x0010;
     private readonly TaskCoordinator _coordinator;
     private readonly AppSettingsService _appSettings;
     private readonly Action _openChat;
@@ -795,10 +792,10 @@ public partial class MonitorWindow : Window
             return;
         }
 
-        AlignTaskPickerWithoutScreenClamping();
+        AlignTaskPickerWithinWorkArea();
     }
 
-    private void AlignTaskPickerWithoutScreenClamping()
+    private void AlignTaskPickerWithinWorkArea()
     {
         if (!TaskPickerPopup.IsOpen ||
             TaskPickerPopup.PlacementTarget is not FrameworkElement target ||
@@ -811,17 +808,21 @@ public partial class MonitorWindow : Window
 
         var selectedIndex = Math.Max(0, TaskPickerList.SelectedIndex);
         var selectedRowTop = TaskPickerPadding + (selectedIndex * TaskPickerRowHeight);
-        var targetPoint = target.PointToScreen(new System.Windows.Point(
+        var preferredPoint = target.PointToScreen(new System.Windows.Point(
             (target.ActualWidth - popupContent.ActualWidth) / 2,
             ((target.ActualHeight - TaskPickerRowHeight) / 2) - selectedRowTop));
-        _ = SetWindowPos(
+        var anchorCenter = target.PointToScreen(new System.Windows.Point(
+            target.ActualWidth / 2,
+            target.ActualHeight / 2));
+        var dpiScale = popupSource.CompositionTarget?.TransformToDevice.M11 ?? 1d;
+        var fallbackPopupSize = new PixelSize(
+            Math.Max(1, (int)Math.Round(popupContent.ActualWidth * dpiScale)),
+            Math.Max(1, (int)Math.Round(popupContent.ActualHeight * dpiScale)));
+        WindowPlacementService.PositionPopupWithinWorkArea(
             popupSource.Handle,
-            IntPtr.Zero,
-            (int)Math.Round(targetPoint.X),
-            (int)Math.Round(targetPoint.Y),
-            0,
-            0,
-            SwpNoSize | SwpNoZOrder | SwpNoActivate);
+            new ScreenPoint((int)Math.Round(preferredPoint.X), (int)Math.Round(preferredPoint.Y)),
+            new ScreenPoint((int)Math.Round(anchorCenter.X), (int)Math.Round(anchorCenter.Y)),
+            fallbackPopupSize);
     }
 
     private IReadOnlyList<MonitorTaskChoice> BuildTaskChoices()
@@ -1037,10 +1038,10 @@ public partial class MonitorWindow : Window
     private void OnTaskPickerOpened(object sender, EventArgs e)
     {
         _autoCollapseTimer.Stop();
-        AlignTaskPickerWithoutScreenClamping();
+        AlignTaskPickerWithinWorkArea();
         _ = Dispatcher.BeginInvoke(
             DispatcherPriority.Render,
-            new Action(AlignTaskPickerWithoutScreenClamping));
+            new Action(AlignTaskPickerWithinWorkArea));
     }
 
     private void OnTaskPickerClosed(object sender, EventArgs e)
@@ -1094,12 +1095,13 @@ public partial class MonitorWindow : Window
 
         TaskPickerPopup.IsOpen = false;
         _isExpanded = false;
-        SizeToContent = SizeToContent.Manual;
-        ClearValue(MaxHeightProperty);
         ExpandedBody.Visibility = Visibility.Collapsed;
         UpdateExpandedHeaderState();
         Width = CapsuleWidth;
-        Height = CapsuleHeight;
+        MinHeight = CapsuleHeight;
+        ClearValue(MaxHeightProperty);
+        Height = double.NaN;
+        SizeToContent = SizeToContent.Height;
         RootBorder.CornerRadius = new CornerRadius(20);
         if (!_hasUserPosition)
         {
@@ -1112,7 +1114,7 @@ public partial class MonitorWindow : Window
         var expectedWidth = _isExpanded ? ExpandedWidth : CapsuleWidth;
         var hasUnexpectedWidth = Math.Abs(e.NewSize.Width - expectedWidth) > 1;
         var hasUnexpectedCollapsedHeight =
-            !_isExpanded && Math.Abs(e.NewSize.Height - CapsuleHeight) > 1;
+            !_isExpanded && e.NewSize.Height < CapsuleHeight - 1;
         if (hasUnexpectedWidth || hasUnexpectedCollapsedHeight)
         {
             NormalizeMonitorBounds();
@@ -1120,7 +1122,7 @@ public partial class MonitorWindow : Window
             return;
         }
 
-        if (!_isExpanded || !IsVisible || _hasUserPosition || _isDragging)
+        if (!IsVisible || _hasUserPosition || _isDragging)
         {
             return;
         }
@@ -1170,8 +1172,9 @@ public partial class MonitorWindow : Window
         double? logicalHeight = null;
         if (!_isExpanded)
         {
-            Height = CapsuleHeight;
-            logicalHeight = CapsuleHeight;
+            MinHeight = CapsuleHeight;
+            Height = double.NaN;
+            SizeToContent = SizeToContent.Height;
         }
 
         WindowPlacementService.NormalizeFixedBounds(this, logicalWidth, logicalHeight);
@@ -1685,15 +1688,4 @@ public partial class MonitorWindow : Window
         string Workspace,
         MediaBrush StatusBrush,
         bool IsCurrent);
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool SetWindowPos(
-        IntPtr window,
-        IntPtr insertAfter,
-        int x,
-        int y,
-        int width,
-        int height,
-        uint flags);
 }

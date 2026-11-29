@@ -10,6 +10,7 @@ internal static partial class WindowPlacementService
 {
     private const uint MonitorDefaultToNearest = 0x00000002;
     private const uint SwpNoActivate = 0x0010;
+    private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const int EffectiveDpi = 0;
 
@@ -146,6 +147,40 @@ internal static partial class WindowPlacementService
 
     public static WindowPlacementState Capture(Window window)
     {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            if (window.WindowState == WindowState.Normal &&
+                GetWindowRect(handle, out var windowRect) &&
+                windowRect.Right > windowRect.Left &&
+                windowRect.Bottom > windowRect.Top)
+            {
+                return new WindowPlacementState(
+                    windowRect.Left,
+                    windowRect.Top,
+                    windowRect.Right - windowRect.Left,
+                    windowRect.Bottom - windowRect.Top,
+                    IsMaximized: false,
+                    IsPhysicalPixels: true);
+            }
+
+            var placement = new WindowPlacement { Length = Marshal.SizeOf<WindowPlacement>() };
+            if (GetWindowPlacement(handle, ref placement))
+            {
+                var normalRect = WorkspaceRectToScreenRect(placement.NormalPosition);
+                if (normalRect.Width > 0 && normalRect.Height > 0)
+                {
+                    return new WindowPlacementState(
+                        normalRect.Left,
+                        normalRect.Top,
+                        normalRect.Width,
+                        normalRect.Height,
+                        IsMaximized: window.WindowState == WindowState.Maximized,
+                        IsPhysicalPixels: true);
+                }
+            }
+        }
+
         var bounds = window.WindowState == WindowState.Normal
             ? new Rect(window.Left, window.Top, window.ActualWidth, window.ActualHeight)
             : window.RestoreBounds;
@@ -154,7 +189,8 @@ internal static partial class WindowPlacementService
             bounds.Top,
             bounds.Width,
             bounds.Height,
-            window.WindowState == WindowState.Maximized);
+            window.WindowState == WindowState.Maximized,
+            IsPhysicalPixels: false);
     }
 
     public static bool Restore(Window window, WindowPlacementState state, bool restoreSize)
@@ -164,54 +200,285 @@ internal static partial class WindowPlacementService
             return false;
         }
 
-        var requestedWidth = restoreSize ? Math.Max(window.MinWidth, state.Width) : window.Width;
-        var requestedHeight = restoreSize ? Math.Max(window.MinHeight, state.Height) : window.Height;
-        var workArea = GetWorkArea(window, state.Left + (requestedWidth / 2), state.Top + (requestedHeight / 2));
-        var width = Math.Min(requestedWidth, Math.Max(window.MinWidth, workArea.Width));
-        var height = Math.Min(requestedHeight, Math.Max(window.MinHeight, workArea.Height));
-        var left = Math.Clamp(state.Left, workArea.Left, Math.Max(workArea.Left, workArea.Right - width));
-        var top = Math.Clamp(state.Top, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - height));
+        var handle = new WindowInteropHelper(window).Handle;
+        var legacyScale = GetLegacyDpiScale(window, handle);
+        var anchorPoint = state.IsPhysicalPixels
+            ? new NativePoint
+            {
+                X = (int)Math.Round(state.Left + (state.Width / 2)),
+                Y = (int)Math.Round(state.Top + (state.Height / 2)),
+            }
+            : new NativePoint
+            {
+                X = (int)Math.Round((state.Left + (state.Width / 2)) * legacyScale),
+                Y = (int)Math.Round((state.Top + (state.Height / 2)) * legacyScale),
+            };
+
+        if (!TryGetMonitorInfoForPoint(anchorPoint, out var workArea, out var targetDpi))
+        {
+            var fallback = SystemParameters.WorkArea;
+            var fallbackWidth = restoreSize ? Math.Max(window.MinWidth, state.Width) : window.Width;
+            var fallbackHeight = restoreSize ? Math.Max(window.MinHeight, state.Height) : window.Height;
+            var clampedWidth = Math.Min(fallbackWidth, Math.Max(window.MinWidth, fallback.Width));
+            var clampedHeight = Math.Min(fallbackHeight, Math.Max(window.MinHeight, fallback.Height));
+            var clampedLeft = Math.Clamp(state.Left, fallback.Left, Math.Max(fallback.Left, fallback.Right - clampedWidth));
+            var clampedTop = Math.Clamp(state.Top, fallback.Top, Math.Max(fallback.Top, fallback.Bottom - clampedHeight));
+
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            if (restoreSize)
+            {
+                window.Width = clampedWidth;
+                window.Height = clampedHeight;
+            }
+            window.Left = clampedLeft;
+            window.Top = clampedTop;
+            if (restoreSize && state.IsMaximized)
+            {
+                window.WindowState = WindowState.Maximized;
+            }
+
+            return true;
+        }
+
+        var targetScale = targetDpi / 96d;
+        var savedWidth = restoreSize
+            ? state.Width
+            : (state.IsPhysicalPixels ? window.Width * targetScale : window.Width);
+        var savedHeight = restoreSize
+            ? state.Height
+            : (state.IsPhysicalPixels ? window.Height * targetScale : window.Height);
+
+        var restored = WindowPlacementCalculator.ResolveRestoredBounds(
+            state.Left,
+            state.Top,
+            savedWidth,
+            savedHeight,
+            state.IsPhysicalPixels,
+            window.MinWidth,
+            window.MinHeight,
+            workArea,
+            targetDpi,
+            legacyScale);
 
         window.WindowStartupLocation = WindowStartupLocation.Manual;
-        if (restoreSize)
+        if (handle != IntPtr.Zero)
         {
-            window.Width = width;
-            window.Height = height;
+            _ = SetWindowPos(
+                handle,
+                IntPtr.Zero,
+                restored.Left,
+                restored.Top,
+                restored.Width,
+                restored.Height,
+                SwpNoActivate | SwpNoZOrder);
         }
-        window.Left = left;
-        window.Top = top;
+        else
+        {
+            if (restoreSize)
+            {
+                window.Width = restored.Width / targetScale;
+                window.Height = restored.Height / targetScale;
+            }
+
+            window.Left = restored.Left / targetScale;
+            window.Top = restored.Top / targetScale;
+        }
+
         if (restoreSize && state.IsMaximized)
         {
             window.WindowState = WindowState.Maximized;
         }
+
         return true;
     }
 
-    private static Rect GetWorkArea(Window window, double centerX, double centerY)
+    public static bool TryGetMonitorWorkAreaForPoint(ScreenPoint point, out PixelRect workArea)
     {
-        var source = PresentationSource.FromVisual(window);
-        if (source?.CompositionTarget is not { } compositionTarget)
+        if (TryGetMonitorInfoForPoint(new NativePoint { X = point.X, Y = point.Y }, out workArea, out _))
         {
-            return SystemParameters.WorkArea;
+            return true;
         }
 
-        var deviceCenter = compositionTarget.TransformToDevice.Transform(new System.Windows.Point(centerX, centerY));
-        var monitor = MonitorFromPoint(
-            new NativePoint
+        workArea = default;
+        return false;
+    }
+
+    public static void PositionPopupWithinWorkArea(
+        IntPtr popupHandle,
+        ScreenPoint preferredTopLeft,
+        ScreenPoint anchorCenter,
+        PixelSize fallbackPopupSize)
+    {
+        if (popupHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var popupSize = GetWindowRect(popupHandle, out var popupRect) &&
+            popupRect.Right > popupRect.Left &&
+            popupRect.Bottom > popupRect.Top
+            ? new PixelSize(popupRect.Right - popupRect.Left, popupRect.Bottom - popupRect.Top)
+            : fallbackPopupSize;
+        if (popupSize.Width <= 0 || popupSize.Height <= 0)
+        {
+            return;
+        }
+
+        var targetX = preferredTopLeft.X;
+        var targetY = preferredTopLeft.Y;
+        if (TryGetMonitorInfoForPoint(
+                new NativePoint { X = anchorCenter.X, Y = anchorCenter.Y },
+                out var workArea,
+                out _))
+        {
+            var clamped = WindowPlacementCalculator.PlacePopupAlignedToTarget(
+                preferredTopLeft,
+                popupSize,
+                workArea);
+            targetX = clamped.Left;
+            targetY = clamped.Top;
+        }
+
+        _ = SetWindowPos(
+            popupHandle,
+            IntPtr.Zero,
+            targetX,
+            targetY,
+            0,
+            0,
+            SwpNoSize | SwpNoZOrder | SwpNoActivate);
+    }
+
+    public static Rect GetLogicalWorkArea(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero && GetWindowRect(handle, out var windowRect))
+        {
+            var center = new NativePoint
             {
-                X = (int)Math.Round(deviceCenter.X),
-                Y = (int)Math.Round(deviceCenter.Y),
-            },
-            MonitorDefaultToNearest);
+                X = windowRect.Left + ((windowRect.Right - windowRect.Left) / 2),
+                Y = windowRect.Top + ((windowRect.Bottom - windowRect.Top) / 2),
+            };
+            if (TryGetMonitorInfoForPoint(center, out var workArea, out var dpi))
+            {
+                var scale = dpi / 96d;
+                return new Rect(
+                    workArea.Left / scale,
+                    workArea.Top / scale,
+                    workArea.Width / scale,
+                    workArea.Height / scale);
+            }
+        }
+
+        return SystemParameters.WorkArea;
+    }
+
+    public static void ClampResizeToWorkArea(
+        Window window,
+        double requestedLogicalWidth,
+        double requestedLogicalHeight)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero && GetWindowRect(handle, out var windowRect))
+        {
+            var center = new NativePoint
+            {
+                X = windowRect.Left + ((windowRect.Right - windowRect.Left) / 2),
+                Y = windowRect.Top + ((windowRect.Bottom - windowRect.Top) / 2),
+            };
+            if (TryGetMonitorInfoForPoint(center, out var workArea, out var dpi))
+            {
+                var scale = dpi / 96d;
+                var maxLogicalWidth = Math.Max(window.MinWidth, (workArea.Right - windowRect.Left) / scale);
+                var maxLogicalHeight = Math.Max(window.MinHeight, (workArea.Bottom - windowRect.Top) / scale);
+                window.Width = Math.Clamp(requestedLogicalWidth, window.MinWidth, maxLogicalWidth);
+                window.Height = Math.Clamp(requestedLogicalHeight, window.MinHeight, maxLogicalHeight);
+                return;
+            }
+        }
+
+        var fallback = SystemParameters.WorkArea;
+        var fallbackMaxWidth = Math.Max(window.MinWidth, fallback.Right - window.Left);
+        var fallbackMaxHeight = Math.Max(window.MinHeight, fallback.Bottom - window.Top);
+        window.Width = Math.Clamp(requestedLogicalWidth, window.MinWidth, fallbackMaxWidth);
+        window.Height = Math.Clamp(requestedLogicalHeight, window.MinHeight, fallbackMaxHeight);
+    }
+
+    private static bool TryGetMonitorInfoForPoint(NativePoint point, out PixelRect workArea, out uint dpi)
+    {
+        var monitor = MonitorFromPoint(point, MonitorDefaultToNearest);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (!GetMonitorInfo(monitor, ref info))
         {
-            return SystemParameters.WorkArea;
+            workArea = default;
+            dpi = 96u;
+            return false;
         }
 
-        var topLeft = compositionTarget.TransformFromDevice.Transform(new System.Windows.Point(info.Work.Left, info.Work.Top));
-        var bottomRight = compositionTarget.TransformFromDevice.Transform(new System.Windows.Point(info.Work.Right, info.Work.Bottom));
-        return new Rect(topLeft, bottomRight);
+        workArea = new PixelRect(info.Work.Left, info.Work.Top, info.Work.Right, info.Work.Bottom);
+        dpi = GetMonitorDpi(monitor);
+        return workArea.Width > 0 && workArea.Height > 0;
+    }
+
+    private static PixelRect WorkspaceRectToScreenRect(NativeRect workspaceRect)
+    {
+        var center = new NativePoint
+        {
+            X = workspaceRect.Left + ((workspaceRect.Right - workspaceRect.Left) / 2),
+            Y = workspaceRect.Top + ((workspaceRect.Bottom - workspaceRect.Top) / 2),
+        };
+        var monitor = MonitorFromPoint(center, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return new PixelRect(workspaceRect.Left, workspaceRect.Top, workspaceRect.Right, workspaceRect.Bottom);
+        }
+
+        var offsetX = info.Work.Left - info.Monitor.Left;
+        var offsetY = info.Work.Top - info.Monitor.Top;
+        return new PixelRect(
+            workspaceRect.Left + offsetX,
+            workspaceRect.Top + offsetY,
+            workspaceRect.Right + offsetX,
+            workspaceRect.Bottom + offsetY);
+    }
+
+    private static uint GetMonitorDpi(IntPtr monitor)
+    {
+        try
+        {
+            if (GetDpiForMonitor(monitor, EffectiveDpi, out var dpiX, out _) == 0 && dpiX > 0)
+            {
+                return dpiX;
+            }
+        }
+        catch (DllNotFoundException)
+        {
+        }
+
+        return 96u;
+    }
+
+    private static double GetLegacyDpiScale(Window window, IntPtr handle)
+    {
+        if (handle != IntPtr.Zero)
+        {
+            var windowDpi = GetDpiForWindow(handle);
+            if (windowDpi > 0)
+            {
+                return windowDpi / 96d;
+            }
+        }
+
+        var source = PresentationSource.FromVisual(window);
+        if (source?.CompositionTarget is { } compositionTarget &&
+            compositionTarget.TransformToDevice.M11 > 0)
+        {
+            return compositionTarget.TransformToDevice.M11;
+        }
+
+        var systemDpi = GetDpiForSystem();
+        return (systemDpi == 0 ? 96u : systemDpi) / 96d;
     }
 
     private static bool IsUsable(WindowPlacementState state) =>
@@ -245,6 +512,21 @@ internal static partial class WindowPlacementService
         }
 
         var scale = dpi / 96d;
+        var logicalWorkAreaHeight = (info.Work.Bottom - info.Work.Top) / scale;
+        var logicalWorkAreaWidth = (info.Work.Right - info.Work.Left) / scale;
+        if (nearCursor)
+        {
+            if (window.MinHeight > logicalWorkAreaHeight && logicalWorkAreaHeight > 0)
+            {
+                window.MinHeight = Math.Floor(logicalWorkAreaHeight);
+            }
+
+            if (window.MinWidth > logicalWorkAreaWidth && logicalWorkAreaWidth > 0)
+            {
+                window.MinWidth = Math.Floor(logicalWorkAreaWidth);
+            }
+        }
+
         var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
         var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : window.Height;
         var width = (int)Math.Round(logicalWidth * scale);
@@ -321,6 +603,13 @@ internal static partial class WindowPlacementService
     private static partial uint GetDpiForWindow(IntPtr window);
 
     [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForSystem();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowPlacement(IntPtr window, ref WindowPlacement placement);
+
+    [LibraryImport("user32.dll")]
     private static partial IntPtr MonitorFromPoint(NativePoint point, uint flags);
 
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
@@ -364,5 +653,16 @@ internal static partial class WindowPlacementService
         public NativeRect Monitor;
         public NativeRect Work;
         public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPlacement
+    {
+        public int Length;
+        public uint Flags;
+        public uint ShowCmd;
+        public NativePoint MinPosition;
+        public NativePoint MaxPosition;
+        public NativeRect NormalPosition;
     }
 }
