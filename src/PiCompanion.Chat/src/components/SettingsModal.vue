@@ -940,6 +940,7 @@ function authLabel(provider: PiProviderInfo) {
               :key="tab.id"
               type="button"
               :class="{ active: activeTab === tab.id }"
+              :aria-current="activeTab === tab.id ? 'page' : undefined"
               @click="selectTab(tab.id)"
             >
               <span class="settings-nav-icon" aria-hidden="true">
@@ -1220,12 +1221,12 @@ function authLabel(provider: PiProviderInfo) {
                   <section class="custom-provider-section">
                     <h3>{{ t('基本信息') }}</h3>
                     <div class="custom-provider-grid">
-                      <label><span>{{ t('名称') }}</span><UiInput :value="customProviderDraft.name" maxlength="80" :placeholder="t('例如：公司模型网关')" @input="updateCustomProviderName" /></label>
-                      <label><span>Provider ID</span><UiInput :value="customProviderDraft.id" :disabled="Boolean(editingCustomProviderId)" maxlength="64" spellcheck="false" placeholder="company-gateway" @input="updateCustomProviderId" /></label>
-                      <label class="wide"><span>Base URL</span><UiInput v-model="customProviderDraft.baseUrl" type="url" spellcheck="false" placeholder="https://api.example.com/v1" @input="customProviderError = ''" /></label>
+                      <label><span>{{ t('名称') }}</span><UiInput :value="customProviderDraft.name" maxlength="80" aria-required="true" :aria-invalid="Boolean(customProviderError) && !customProviderDraft.name.trim() ? 'true' : undefined" :aria-describedby="customProviderError ? 'custom-provider-error' : undefined" :placeholder="t('例如：公司模型网关')" @input="updateCustomProviderName" /></label>
+                      <label><span>Provider ID</span><UiInput :value="customProviderDraft.id" :disabled="Boolean(editingCustomProviderId)" maxlength="64" spellcheck="false" aria-required="true" :aria-invalid="Boolean(customProviderError) && !/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(customProviderDraft.id.trim().toLocaleLowerCase()) ? 'true' : undefined" :aria-describedby="customProviderError ? 'custom-provider-error' : undefined" placeholder="company-gateway" @input="updateCustomProviderId" /></label>
+                      <label class="wide"><span>Base URL</span><UiInput v-model="customProviderDraft.baseUrl" type="url" spellcheck="false" aria-required="true" :aria-invalid="Boolean(customProviderError) && !/^https?:\/\//i.test(customProviderDraft.baseUrl.trim()) ? 'true' : undefined" :aria-describedby="customProviderError ? 'custom-provider-error' : undefined" placeholder="https://api.example.com/v1" @input="customProviderError = ''" /></label>
                       <label><span>{{ t('API 类型') }}</span><UiSelect v-model="customProviderDraft.api" :ariaLabelText="t('自定义 Provider API 类型')" :options="customProviderApiOptions" /></label>
                       <label><span>{{ t('认证方式') }}</span><UiSelect v-model="customProviderDraft.credentialMode" :ariaLabelText="t('自定义 Provider 认证方式')" :options="customProviderCredentialOptions" /></label>
-                      <label v-if="customProviderDraft.credentialMode === 'api-key'" class="wide"><span>API Key</span><UiInput v-model="customProviderDraft.apiKey" type="password" autocomplete="off" :placeholder="t(editingCustomProviderId ? '留空则保留现有 API Key' : '保存到 Pi auth.json')" @input="customProviderError = ''" /></label>
+                      <label v-if="customProviderDraft.credentialMode === 'api-key'" class="wide"><span>API Key</span><UiInput v-model="customProviderDraft.apiKey" type="password" autocomplete="off" :aria-required="!editingCustomProviderId ? 'true' : undefined" :aria-invalid="Boolean(customProviderError) && !editingCustomProviderId && !customProviderDraft.apiKey.trim() ? 'true' : undefined" :aria-describedby="customProviderError ? 'custom-provider-error' : undefined" :placeholder="t(editingCustomProviderId ? '留空则保留现有 API Key' : '保存到 Pi auth.json')" @input="customProviderError = ''" /></label>
                       <div v-else class="custom-local-note wide"><strong>{{ t('本地免认证') }}</strong><small>{{ t('用于 Ollama、LM Studio 或局域网中的兼容服务，不需要 API Key。') }}</small></div>
                     </div>
                   </section>
@@ -1235,7 +1236,7 @@ function authLabel(provider: PiProviderInfo) {
                     <article v-for="(model, index) in customProviderDraft.models" :key="index" class="custom-model-card">
                       <header><strong>{{ t('模型 {index}', { index: index + 1 }) }}</strong><UiButton type="button" :disabled="customProviderDraft.models.length === 1" :aria-label="t('移除模型 {index}', { index: index + 1 })" @click="removeCustomProviderModel(index)">{{ t('移除') }}</UiButton></header>
                       <div class="custom-model-grid">
-                        <label><span>{{ t('模型 ID') }}</span><UiInput v-model="model.id" maxlength="200" spellcheck="false" placeholder="model-id" @input="customProviderError = ''" /></label>
+                        <label><span>{{ t('模型 ID') }}</span><UiInput v-model="model.id" maxlength="200" spellcheck="false" aria-required="true" :aria-invalid="Boolean(customProviderError) && (!model.id.trim() || /\s/u.test(model.id.trim())) ? 'true' : undefined" :aria-describedby="customProviderError ? 'custom-provider-error' : undefined" placeholder="model-id" @input="customProviderError = ''" /></label>
                         <label><span>{{ t('显示名称') }}</span><UiInput v-model="model.name" maxlength="120" :placeholder="t('留空则使用模型 ID')" /></label>
                         <label><span>{{ t('上下文窗口') }}</span><UiInput v-model.number="model.contextWindow" type="number" min="1024" max="10000000" step="1" /></label>
                         <label><span>{{ t('最大输出 Token') }}</span><UiInput v-model.number="model.maxTokens" type="number" min="1" :max="model.contextWindow" step="1" /></label>
@@ -1274,7 +1275,7 @@ function authLabel(provider: PiProviderInfo) {
                     </article>
                   </section>
 
-                  <p v-if="customProviderError" class="custom-provider-error" role="alert">{{ customProviderError }}</p>
+                  <p v-if="customProviderError" id="custom-provider-error" class="custom-provider-error" role="alert">{{ customProviderError }}</p>
                   <footer class="custom-provider-actions">
                     <UiButton class="settings-secondary" type="button" :disabled="addingCustomProvider" @click="cancelCustomProviderCreation">{{ t('取消') }}</UiButton>
                     <UiButton class="settings-primary provider-save-key" type="submit" :disabled="addingCustomProvider">
@@ -1553,9 +1554,10 @@ function authLabel(provider: PiProviderInfo) {
   background: var(--color-tone-2);
   color: var(--color-tone-11);
 }
-.settings-search:focus-within, .provider-search:focus-within { border-color: var(--color-tone-10); color: var(--color-tone-13); }
+.settings-search:focus-within, .provider-search:focus-within { border-color: var(--color-tone-10); color: var(--color-tone-13); outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .settings-search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
-.settings-search input, .provider-search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--color-text-primary); font-size: var(--font-size-body-sm); }
+.settings-search input, .provider-search input { min-width: 0; width: 100%; border: 0; background: transparent; color: var(--color-text-primary); font-size: var(--font-size-body-sm); }
+.settings-search input:focus-visible, .provider-search input:focus-visible { outline-color: transparent; }
 .settings-search input::placeholder, .provider-search input::placeholder { color: var(--color-tone-10); }
 
 .settings-nav { display: block; min-height: 0; margin: 16px 0 0; flex: 1; overflow-y: auto; }
@@ -1577,7 +1579,7 @@ function authLabel(provider: PiProviderInfo) {
   font-weight: var(--font-weight-medium);
   text-align: left;
 }
-.settings-nav button:hover { background: var(--color-tone-5); color: var(--color-tone-15); }
+.settings-nav button:hover, .settings-nav button:focus-visible { background: var(--color-tone-5); color: var(--color-tone-15); }
 .settings-nav button.active { background: var(--color-tone-7); color: var(--color-tone-15); }
 .settings-nav-icon { display: grid; width: 18px; height: 18px; flex: none; place-items: center; }
 .settings-nav-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.55; }
@@ -1662,7 +1664,7 @@ function authLabel(provider: PiProviderInfo) {
 .toggle-row { cursor: default; }
 
 .number-field { display: flex !important; grid-auto-flow: column; align-items: center; gap: 7px !important; color: var(--color-tone-11); font-size: var(--font-size-caption); }
-.number-field input { width: 86px; padding: 7px 8px; border: 1px solid var(--color-tone-8); border-radius: 7px; outline: 0; background: var(--color-tone-3); color: var(--color-tone-14); text-align: right; }
+.number-field input { width: 86px; padding: 7px 8px; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-3); color: var(--color-tone-14); text-align: right; }
 .number-field input:focus { border-color: var(--color-tone-10); }
 .scale-stepper { display: grid; grid-template-columns: 32px 62px 32px; overflow: hidden; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-3); }
 .scale-stepper button { min-height: 33px; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--color-tone-12); cursor: pointer; font-size: var(--font-size-body); text-align: center; }
@@ -1714,7 +1716,7 @@ function authLabel(provider: PiProviderInfo) {
 .provider-add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
 .provider-items { display: grid; min-height: 0; padding-right: 4px; gap: 3px; overflow-y: auto; overscroll-behavior: contain; }
 .provider-items > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 45px; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--color-tone-12); cursor: pointer; text-align: left; }
-.provider-items > button:hover, .provider-items > button.active { background: var(--color-tone-5); color: var(--color-tone-15); }
+.provider-items > button:hover, .provider-items > button:focus-visible, .provider-items > button.active { background: var(--color-tone-5); color: var(--color-tone-15); }
 .provider-items > button > span:first-child { display: grid; min-width: 0; gap: 2px; }
 .provider-list strong, .provider-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .provider-list strong { font-size: var(--font-size-body); font-weight: var(--font-weight-medium); }
@@ -1745,7 +1747,7 @@ function authLabel(provider: PiProviderInfo) {
 .provider-logout > i { width: 10px; height: 10px; border-width: 1.5px; border-color: var(--color-danger-border); border-top-color: var(--color-danger-text); }
 .provider-key-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 24px; }
 .provider-key-form label { display: grid; gap: 7px; color: var(--color-tone-13); font-size: var(--font-size-body-sm); }
-.provider-key-form input { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; outline: 0; background: var(--color-tone-2); color: var(--color-tone-14); }
+.provider-key-form input { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-2); color: var(--color-tone-14); }
 .provider-key-form input:focus { border-color: var(--color-tone-10); }
 .provider-save-key { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .provider-save-key > i { width: 12px; height: 12px; border-color: var(--color-control-ink-muted); border-top-color: var(--color-tone-3); }
@@ -1777,9 +1779,10 @@ function authLabel(provider: PiProviderInfo) {
 .provider-model-refresh[aria-busy="true"] svg { animation: ui-spin 700ms linear infinite; }
 .provider-models-section button:disabled { cursor: default; opacity: .38; }
 .provider-model-search { display: flex; height: 34px; align-items: center; gap: 7px; margin-bottom: 8px; padding: 0 9px; border: 1px solid var(--color-tone-7); border-radius: 7px; background: var(--color-tone-3); color: var(--color-tone-10); }
-.provider-model-search:focus-within { border-color: var(--color-tone-9); }
+.provider-model-search:focus-within { border-color: var(--color-tone-9); outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .provider-model-search svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
-.provider-model-search input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
+.provider-model-search input { min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
+.provider-model-search input:focus-visible { outline-color: transparent; }
 .provider-model-items { border-top: 1px solid var(--color-tone-6); }
 .provider-model-items article { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px 6px 0; border-bottom: 1px solid var(--color-tone-6); }
 .provider-model-items article.hidden { opacity: .44; }
@@ -1804,7 +1807,7 @@ function authLabel(provider: PiProviderInfo) {
 .custom-provider-grid label, .custom-model-grid label { display: grid; min-width: 0; gap: 6px; color: var(--color-tone-12); font-size: var(--font-size-body-sm); }
 .custom-provider-grid > .wide { grid-column: 1 / -1; }
 .custom-provider-grid label > span, .custom-model-grid label > span { color: var(--color-tone-13); }
-.custom-provider-grid input, .custom-model-grid input { box-sizing: border-box; min-width: 0; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; outline: 0; background: var(--color-tone-2); color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
+.custom-provider-grid input, .custom-model-grid input { box-sizing: border-box; min-width: 0; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-2); color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
 .custom-provider-grid input:focus, .custom-model-grid input:focus { border-color: var(--color-tone-9); }
 .custom-provider-grid input:disabled { border-color: var(--color-tone-7); background: var(--color-tone-3); color: var(--color-tone-10); cursor: not-allowed; }
 .custom-provider-grid small { color: var(--color-tone-9); font-size: var(--font-size-caption); line-height: var(--line-height-control); }
@@ -1837,7 +1840,7 @@ function authLabel(provider: PiProviderInfo) {
 .custom-thinking-map-row > span { color: var(--color-tone-12); font-size: var(--font-size-caption); }
 .custom-thinking-map-row :deep(.app-select) { width: 100%; }
 .custom-thinking-map-row :deep(.app-select-trigger) { min-height: 34px; font-size: var(--font-size-caption); font-weight: var(--font-weight-regular); }
-.custom-thinking-map-row input { box-sizing: border-box; min-width: 0; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; outline: 0; background: var(--color-tone-2); color: var(--color-tone-14); font-size: var(--font-size-caption); }
+.custom-thinking-map-row input { box-sizing: border-box; min-width: 0; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-2); color: var(--color-tone-14); font-size: var(--font-size-caption); }
 .custom-thinking-map-row input:focus { border-color: var(--color-tone-9); }
 .custom-thinking-map > p { margin: 11px 0 0; color: var(--color-tone-9); font-size: var(--font-size-micro); line-height: var(--line-height-control); }
 .custom-model-grid input[type="number"] { appearance: textfield; }
@@ -1854,14 +1857,15 @@ function authLabel(provider: PiProviderInfo) {
 .recycle-content { display: grid; gap: 12px; }
 .recycle-controls { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; }
 .recycle-search { display: flex; min-width: 0; height: 36px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--color-tone-8); border-radius: 7px; background: var(--color-tone-3); color: var(--color-tone-10); }
-.recycle-search:focus-within { border-color: var(--color-tone-9); }
+.recycle-search:focus-within { border-color: var(--color-tone-9); outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .recycle-search svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.5; }
-.recycle-search input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-tone-14); font-size: var(--font-size-caption); }
+.recycle-search input { min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: var(--color-tone-14); font-size: var(--font-size-caption); }
+.recycle-search input:focus-visible { outline-color: transparent; }
 .recycle-controls :deep(.app-select) { width: 150px; font-size: var(--font-size-caption); }
 .recycle-controls :deep(.app-select-trigger) { min-height: 36px; font-size: var(--font-size-caption); font-weight: var(--font-weight-regular); }
 .settings-recycle-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 72px; padding: 10px 5px; }
 .settings-recycle-item + .settings-recycle-item { border-top: 1px solid var(--color-tone-7); }
-.settings-recycle-item:hover { background: var(--color-tone-3); }
+.settings-recycle-item:hover, .settings-recycle-item:focus-within { background: var(--color-tone-3); }
 .recycle-item-copy { display: grid; min-width: 0; gap: 3px; }
 .recycle-item-copy strong, .recycle-item-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recycle-item-copy strong { color: var(--color-tone-14); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-medium); }

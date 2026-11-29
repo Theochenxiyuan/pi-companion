@@ -121,7 +121,7 @@ describe('ComposerPanel options', () => {
     expect(wrapper.emitted('update:selectedPermissionMode')).toBeUndefined()
     expect(styles).toContain('.composer-options .composer-thinking-option .app-select, .composer-options .composer-permission-option .app-select { width: max-content; }')
     expect(styles).not.toMatch(/composer-(?:thinking|permission)-option \.app-select \{ width: \d+px;/u)
-    expect(styles).toContain('.composer .ui-textarea:focus-visible { outline: 0; }')
+    expect(styles).toContain('.composer .ui-textarea:focus-visible { outline-color: transparent; }')
     expect(styles).toContain('.composer:focus-within { border-color: var(--color-focus-ring); box-shadow: 0 0 0 1px var(--color-focus-ring); }')
   })
 

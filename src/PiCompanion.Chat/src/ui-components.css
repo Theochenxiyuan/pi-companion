@@ -181,9 +181,19 @@
   grid-area: 1 / 1;
 }
 
+.ui-floating-menu-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 .ui-menu-content {
   z-index: var(--z-index-popover);
-  outline: 0;
+}
+
+.ui-menu-content:focus {
+  outline: none;
 }
 
 .ui-menu-item {
@@ -192,9 +202,13 @@
 
 .ui-menu-item:focus-visible,
 .ui-menu-item[data-highlighted] {
-  outline: 0;
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
+}
+
+.ui-menu-item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
 .ui-menu-item--danger {

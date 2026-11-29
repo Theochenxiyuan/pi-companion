@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { UiButton, UiSelect, UiTextarea } from '@/components/ui'
+import { UiButton, UiListbox, UiSelect, UiTextarea } from '@/components/ui'
 import ComposerActionMenu from '@/components/ComposerActionMenu.vue'
 import type { ComposerCommandName, ComposerSkillOption } from '@/composerCommands'
 import type { ComposerAttachment, LocalQueuedMessage, PermissionMode, PiThinkingLevel } from '@/types/bridge'
@@ -338,6 +338,12 @@ watch(() => props.skillsLoading, loading => {
   if (!loading) skillRequestPending.value = false
 })
 
+function moveQueuedMessage(messageId: string, index: number, delta: number) {
+  const nextIndex = index + delta
+  if (nextIndex < 0 || nextIndex >= props.localQueuedMessages.length) return
+  emit('moveLocalMessage', messageId, nextIndex)
+}
+
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
@@ -374,10 +380,13 @@ defineExpose({ focus: () => input.value?.focus() })
               class="local-queue-drag-handle"
               type="button"
               draggable="true"
-              :aria-label="t('拖动调整顺序')"
-              :title="t('拖动调整顺序')"
+              :aria-label="t('拖动或按上下方向键调整顺序')"
+              :title="t('拖动或按上下方向键调整顺序')"
+              aria-keyshortcuts="ArrowUp ArrowDown"
               @dragstart="beginDrag(item.id, $event)"
               @dragend="draggedMessageId = null"
+              @keydown.up.prevent="moveQueuedMessage(item.id, index, -1)"
+              @keydown.down.prevent="moveQueuedMessage(item.id, index, 1)"
             >⠿</UiButton>
             <div class="local-queue-copy">
               <p>{{ item.message }}</p>
@@ -424,7 +433,7 @@ defineExpose({ focus: () => input.value?.focus() })
       </div>
     </section>
     <div class="composer">
-      <div v-if="slashSuggestions.length || commandArgumentHint || (prompt.startsWith('/skill:') && skillsLoading)" class="composer-suggestions" role="listbox" :aria-label="t('输入建议')">
+      <UiListbox v-if="slashSuggestions.length || commandArgumentHint || (prompt.startsWith('/skill:') && skillsLoading)" class="composer-suggestions" :aria-label="t('输入建议')">
         <div v-if="prompt.startsWith('/skill:')" class="composer-suggestions-heading">
           <strong>{{ t('选择要手动调用的技能') }}</strong>
           <span v-if="skillsLoading">{{ t('正在扫描技能…') }}</span>
@@ -455,7 +464,7 @@ defineExpose({ focus: () => input.value?.focus() })
         <p v-if="prompt.startsWith('/skill:') && !commandArgumentHint && !skillsLoading && !slashSuggestions.length">
           {{ t('没有匹配的可用技能') }}
         </p>
-      </div>
+      </UiListbox>
       <div v-if="attachments.length" class="draft-attachments">
         <div
           v-for="attachment in attachments"
@@ -475,7 +484,7 @@ defineExpose({ focus: () => input.value?.focus() })
           <UiButton type="button" :aria-label="t('移除附件 {name}', { name: attachment.displayName })" @click="$emit('removeAttachment', attachment.path)">×</UiButton>
         </div>
       </div>
-      <UiTextarea ref="input" v-model="prompt" rows="2" :placeholder="placeholder" :disabled="!modeSelected" @keydown="handleKeydown"></UiTextarea>
+      <UiTextarea ref="input" v-model="prompt" rows="2" :placeholder="placeholder" :aria-label="t('输入任务内容')" :disabled="!modeSelected" @keydown="handleKeydown"></UiTextarea>
       <div class="composer-footer">
         <div class="composer-options">
           <ComposerActionMenu

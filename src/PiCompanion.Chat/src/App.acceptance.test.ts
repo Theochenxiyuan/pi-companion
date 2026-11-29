@@ -614,7 +614,7 @@ describe('Agent Chat stage 5 acceptance', () => {
     const allTasks = wrapper.findAll('.sidebar > nav .nav-row')
       .find(button => button.text() === '全部任务')!
     await allTasks.trigger('click')
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     const viewSkills = wrapper.findAll('.management-workspace-menu button')
       .find(button => button.text() === '查看工作区技能')!
     await viewSkills.trigger('click')
@@ -634,7 +634,7 @@ describe('Agent Chat stage 5 acceptance', () => {
     expect(wrapper.findAll('.skills-view')).toHaveLength(0)
     expect(wrapper.findAll('.management-history')).toHaveLength(1)
     await wrapper.get('.skill-manager-close').trigger('click')
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     const manageTrust = wrapper.findAll('.management-workspace-menu button')
       .find(button => button.text() === '管理信任')!
     await manageTrust.trigger('click')

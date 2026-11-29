@@ -15,6 +15,7 @@ const props = defineProps<{
   detailLevel?: 'summary' | 'normal' | 'verbose'
   pendingAction?: { taskId: string; action: 'save' | 'run' | 'delete' } | null
   loading?: boolean
+  error?: string | null
 }>()
 
 defineEmits<{
@@ -28,6 +29,7 @@ defineEmits<{
   runNow: [scheduledTask: ScheduledTask]
   delete: [scheduledTask: ScheduledTask]
   openTask: [taskId: string]
+  retry: []
 }>()
 
 const enabledCount = computed(() => props.scheduledTasks.filter(task => task.isEnabled).length)
@@ -85,6 +87,11 @@ function isPending(scheduledTask: ScheduledTask) {
         :aria-label="t('正在读取定时任务…')"
       >
         <span v-for="index in 4" :key="index" class="loading-skeleton-row"></span>
+      </div>
+
+      <div v-else-if="error && scheduledTasks.length === 0" class="management-error-state" role="alert">
+        <p>{{ error }}</p>
+        <UiButton variant="secondary" size="sm" type="button" @click="$emit('retry')">{{ t('重试') }}</UiButton>
       </div>
 
       <div v-else-if="scheduledTasks.length" class="surface-card scheduled-task-surface">

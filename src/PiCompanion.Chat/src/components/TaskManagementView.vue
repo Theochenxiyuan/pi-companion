@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { UiButton, UiInput, UiSelect } from '@/components/ui'
+import { UiButton, UiInput, UiMenu, UiMenuItem, UiSelect } from '@/components/ui'
 import AppMoreMenu from '@/components/AppMoreMenu.vue'
 import WorkspaceIcon from '@/components/WorkspaceIcon.vue'
 import { useMinuteClock } from '@/composables/useMinuteClock'
@@ -38,7 +38,7 @@ const emit = defineEmits<{
   setDetail: [level: 'summary' | 'normal' | 'verbose']
   exit: []
   selectTask: [taskId: string]
-  openContextMenu: [event: MouseEvent, task: TaskHistoryEntry, recycled: boolean]
+  openContextMenu: [event: MouseEvent | KeyboardEvent, task: TaskHistoryEntry, recycled: boolean]
   createWorkspace: []
   newTaskInWorkspace: [workspaceId: string]
   manageWorkspaceSkills: [workspaceId: string]
@@ -78,6 +78,7 @@ interface WorkspaceGroup {
 }
 
 const collapsedWorkspaceKeys = ref(loadCollapsedWorkspaceKeys())
+const openWorkspaceMenuId = ref<string | null>(null)
 const workspaceTaskLimits = ref(new Map<string, number>())
 const managementRoot = ref<HTMLElement | null>(null)
 const workspaceColumnCount = ref(1)
@@ -274,8 +275,6 @@ onMounted(() => {
   const root = managementRoot.value
   if (!root) return
   updateWorkspaceColumnCount(root.getBoundingClientRect().width)
-  document.addEventListener('click', closeWorkspaceMenus)
-  document.addEventListener('keydown', closeWorkspaceMenusOnEscape)
   if (typeof ResizeObserver === 'undefined') return
   workspaceResizeObserver = new ResizeObserver(([entry]) => {
     if (entry) updateWorkspaceColumnCount(entry.contentRect.width)
@@ -285,8 +284,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   workspaceResizeObserver?.disconnect()
-  document.removeEventListener('click', closeWorkspaceMenus)
-  document.removeEventListener('keydown', closeWorkspaceMenusOnEscape)
 })
 
 function formatDate(task: TaskHistoryEntry) {
@@ -309,27 +306,27 @@ function workspaceTrustLabel(workspace: WorkspaceGroup) {
 }
 
 function emitMenuFromButton(event: MouseEvent, task: TaskHistoryEntry) {
-  const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const positionedEvent = { clientX: bounds.right, clientY: bounds.bottom } as MouseEvent
+  const trigger = event.currentTarget as HTMLElement
+  const bounds = trigger.getBoundingClientRect()
+  const positionedEvent = {
+    clientX: bounds.right,
+    clientY: bounds.bottom,
+    currentTarget: trigger,
+    target: trigger,
+  } as unknown as MouseEvent
   emit('openContextMenu', positionedEvent, task, false)
 }
 
-function closeWorkspaceMenu(event: Event) {
-  (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open')
+function handleTaskRowKeydown(event: KeyboardEvent, task: TaskHistoryEntry) {
+  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('openContextMenu', event, task, false)
+  }
 }
 
-function closeWorkspaceMenus(event: Event) {
-  if ((event.target as HTMLElement | null)?.closest('.management-workspace-more')) return
-  managementRoot.value
-    ?.querySelectorAll<HTMLDetailsElement>('.management-workspace-more[open]')
-    .forEach(menu => menu.removeAttribute('open'))
-}
-
-function closeWorkspaceMenusOnEscape(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
-  managementRoot.value
-    ?.querySelectorAll<HTMLDetailsElement>('.management-workspace-more[open]')
-    .forEach(menu => menu.removeAttribute('open'))
+function setWorkspaceMenuOpen(workspaceId: string, open: boolean) {
+  openWorkspaceMenuId.value = open ? workspaceId : openWorkspaceMenuId.value === workspaceId ? null : openWorkspaceMenuId.value
 }
 </script>
 
@@ -422,40 +419,33 @@ function closeWorkspaceMenusOnEscape(event: KeyboardEvent) {
                 </span>
                 <svg class="management-workspace-chevron" :class="{ collapsed: !isWorkspaceExpanded(workspace.collapseKey) }" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
               </UiButton>
-              <details
+              <UiMenu
                 v-if="workspace.workspaceId && !workspace.generalChat"
+                :model-value="openWorkspaceMenuId === workspace.workspaceId"
                 class="management-workspace-more"
-                name="workspace-actions"
+                content-class="management-workspace-menu"
+                :aria-label="t('{name} 的更多操作', { name: workspace.name })"
+                align="end"
+                @update:model-value="setWorkspaceMenuOpen(workspace.workspaceId, $event)"
               >
-                <summary
-                  :aria-label="t('{name} 的更多操作', { name: workspace.name })"
-                  :title="t('更多')"
-                >•••</summary>
-                <div class="management-workspace-menu" role="menu">
+                <template #trigger="{ open: menuOpen }">
                   <UiButton
+                    class="management-workspace-more-trigger"
                     type="button"
-                    role="menuitem"
-                    @click="$emit('manageWorkspaceSkills', workspace.workspaceId); closeWorkspaceMenu($event)"
-                  >{{ t('查看工作区技能') }}</UiButton>
-                  <UiButton
-                    type="button"
-                    role="menuitem"
-                    @click="$emit('manageWorkspaceTrust', workspace.workspaceId); closeWorkspaceMenu($event)"
-                  >{{ t('管理信任') }}</UiButton>
-                  <UiButton
-                    type="button"
-                    role="menuitem"
-                    @click="$emit('editWorkspace', workspace.workspaceId); closeWorkspaceMenu($event)"
-                  >{{ t('编辑工作区') }}</UiButton>
-                  <UiButton
-                    type="button"
-                    role="menuitem"
-                    :disabled="workspace.hasActiveTask"
-                    :title="workspace.hasActiveTask ? t('工作区仍有运行中的任务，请先停止任务再隐藏。') : undefined"
-                    @click="$emit('hideWorkspace', workspace.workspaceId); closeWorkspaceMenu($event)"
-                  >{{ t('隐藏工作区') }}</UiButton>
-                </div>
-              </details>
+                    :aria-expanded="menuOpen"
+                    :aria-label="t('{name} 的更多操作', { name: workspace.name })"
+                    :title="t('更多')"
+                  >•••</UiButton>
+                </template>
+                <UiMenuItem @select="$emit('manageWorkspaceSkills', workspace.workspaceId)">{{ t('查看工作区技能') }}</UiMenuItem>
+                <UiMenuItem @select="$emit('manageWorkspaceTrust', workspace.workspaceId)">{{ t('管理信任') }}</UiMenuItem>
+                <UiMenuItem @select="$emit('editWorkspace', workspace.workspaceId)">{{ t('编辑工作区') }}</UiMenuItem>
+                <UiMenuItem
+                  :disabled="workspace.hasActiveTask"
+                  :title="workspace.hasActiveTask ? t('工作区仍有运行中的任务，请先停止任务再隐藏。') : undefined"
+                  @select="$emit('hideWorkspace', workspace.workspaceId)"
+                >{{ t('隐藏工作区') }}</UiMenuItem>
+              </UiMenu>
               <UiButton
                 v-if="workspace.workspaceId && !workspace.generalChat"
                 class="management-workspace-new-task"
@@ -485,6 +475,7 @@ function closeWorkspaceMenusOnEscape(event: KeyboardEvent) {
                   class="management-task-body"
                   type="button"
                   @click="$emit('selectTask', task.id)"
+                  @keydown="handleTaskRowKeydown($event, task)"
                 >
                   <span class="management-task-copy">
                     <span class="management-task-primary-row">

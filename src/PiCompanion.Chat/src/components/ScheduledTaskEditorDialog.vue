@@ -13,6 +13,8 @@ const props = defineProps<{
   templates: TaskTemplate[]
   workspaces: WorkspaceHistoryEntry[]
   modelOptions: ModelOption[]
+  pending?: boolean
+  error?: string
 }>()
 const emit = defineEmits<{ save: [scheduledTask: ScheduledTask]; cancel: [] }>()
 
@@ -93,7 +95,7 @@ function toggleDay(bit: number) {
 }
 
 function save() {
-  if (!canSave.value) return
+  if (!canSave.value || props.pending) return
   const now = new Date().toISOString()
   const custom = mode.value === 'custom'
   const workspaceId = custom && target.value.startsWith('Workspace:')
@@ -125,11 +127,18 @@ function save() {
 </script>
 
 <template>
-  <UiDialog :title="t(scheduledTask ? '编辑定时任务' : '新建定时任务')" overlay-class="dialog-backdrop" content-class="task-template-editor scheduled-task-editor" @close="$emit('cancel')">
+  <UiDialog
+    :title="t(scheduledTask ? '编辑定时任务' : '新建定时任务')"
+    overlay-class="dialog-backdrop"
+    content-class="task-template-editor scheduled-task-editor"
+    :close-on-backdrop="!pending"
+    :close-on-escape="!pending"
+    @close="!pending && $emit('cancel')"
+  >
     <form class="scheduled-task-editor-form" @submit.prevent="save">
       <header class="task-template-dialog-header">
         <h2>{{ t(scheduledTask ? '编辑定时任务' : '新建定时任务') }}</h2>
-        <UiButton variant="ghost" size="icon" type="button" :aria-label="t('关闭')" @click="$emit('cancel')">×</UiButton>
+        <UiButton variant="ghost" size="icon" type="button" :disabled="pending" :aria-label="t('关闭')" @click="$emit('cancel')">×</UiButton>
       </header>
       <div class="task-template-editor-body scheduled-task-editor-body">
         <label><span>{{ t('名称') }}</span><UiInput v-model="name" maxlength="80" autofocus /></label>
@@ -174,7 +183,8 @@ function save() {
           <UiSwitch v-model="isEnabled">{{ t('启用定时任务') }}</UiSwitch>
         </section>
       </div>
-      <footer class="dialog-actions"><UiButton type="button" @click="$emit('cancel')">{{ t('取消') }}</UiButton><UiButton class="primary" type="submit" :disabled="!canSave">{{ t('保存') }}</UiButton></footer>
+      <p v-if="error" class="dialog-inline-error" role="alert">{{ error }}</p>
+      <footer class="dialog-actions"><UiButton type="button" :disabled="pending" @click="$emit('cancel')">{{ t('取消') }}</UiButton><UiButton class="primary" type="submit" :disabled="!canSave || pending" :loading="pending">{{ t(pending ? '保存中…' : '保存') }}</UiButton></footer>
     </form>
   </UiDialog>
 </template>

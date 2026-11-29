@@ -59,6 +59,10 @@ describe('WorkspaceSidebar', () => {
     expect(wrapper.find('.recent-task-hover-card').exists()).toBe(false)
 
     await taskButton.trigger('focus')
+    expect(wrapper.find('.recent-task-hover-card').exists()).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
     expect(wrapper.find('.recent-task-hover-card').exists()).toBe(false)
 
     await taskButton.trigger('pointerenter')

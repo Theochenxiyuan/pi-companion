@@ -329,7 +329,7 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 <style scoped>
 .mcp-settings { display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0; min-width: 0; }
 .mcp-settings :deep(.ui-button) { justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 7px; font-size: var(--font-size-body-sm); line-height: 1.4; }
-.mcp-settings :deep(.ui-input), .mcp-settings :deep(.ui-textarea) { box-sizing: border-box; width: 100%; min-height: 34px; padding: 7px 10px; border: 1px solid var(--color-border-default); border-radius: 7px; outline: 0; background: var(--color-bg-surface); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-body-sm); line-height: 1.5; }
+.mcp-settings :deep(.ui-input), .mcp-settings :deep(.ui-textarea) { box-sizing: border-box; width: 100%; min-height: 34px; padding: 7px 10px; border: 1px solid var(--color-border-default); border-radius: 7px; background: var(--color-bg-surface); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-body-sm); line-height: 1.5; }
 .mcp-settings :deep(.ui-input:focus-visible), .mcp-settings :deep(.ui-textarea:focus-visible) { border-color: var(--color-tone-9); }
 .mcp-settings :deep(.ui-input::placeholder), .mcp-settings :deep(.ui-textarea::placeholder) { color: var(--color-text-tertiary); }
 .mcp-settings :deep(.ui-textarea) { min-height: 0; resize: vertical; }
@@ -350,7 +350,7 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 .mcp-settings :deep(.mcp-icon svg) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .mcp-items { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .mcp-settings :deep(.mcp-server) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 7px 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--color-text-secondary); cursor: pointer; text-align: left; }
-.mcp-settings :deep(.mcp-server:hover) { background: var(--color-bg-hover); color: var(--color-text-primary); }
+.mcp-settings :deep(.mcp-server:hover), .mcp-settings :deep(.mcp-server:focus-visible) { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .mcp-settings :deep(.mcp-server.selected) { background: var(--color-bg-active); color: var(--color-text-primary); }
 .mcp-server-text { display: grid; min-width: 0; gap: 2px; }
 .mcp-server strong { overflow: hidden; font-size: var(--font-size-body); font-weight: var(--font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }

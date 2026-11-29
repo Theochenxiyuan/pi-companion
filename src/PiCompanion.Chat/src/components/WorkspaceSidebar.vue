@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { DropdownMenuRadioGroup } from 'reka-ui'
 import { UiButton, UiMenu, UiMenuRadioItem } from '@/components/ui'
 import TaskHoverCard, {
@@ -55,7 +55,7 @@ const emit = defineEmits<{
   requestFullHistory: []
   showView: [view: Exclude<MainView, 'chat'>]
   selectTask: [taskId: string]
-  openContextMenu: [event: MouseEvent, task: TaskHistoryEntry, recycled: boolean]
+  openContextMenu: [event: MouseEvent | KeyboardEvent, task: TaskHistoryEntry, recycled: boolean]
   beginResize: [event: PointerEvent]
   setWidth: [width: number]
   openSettings: []
@@ -319,8 +319,34 @@ function hideTaskHoverImmediately() {
   hoveredGroup.value = null
 }
 
+function handleTaskKeydown(event: KeyboardEvent, task: TaskHistoryEntry) {
+  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault()
+    event.stopPropagation()
+    hideTaskHoverImmediately()
+    emit('openContextMenu', event, task, false)
+  } else if (event.key === 'Escape' && hoverActive.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    hideTaskHoverImmediately()
+  }
+}
+
+function handleHoverWindowKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && hoverActive.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    hideTaskHoverImmediately()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleHoverWindowKeydown, true)
+})
+
 onBeforeUnmount(() => {
   if (hoverCloseTimer) window.clearTimeout(hoverCloseTimer)
+  window.removeEventListener('keydown', handleHoverWindowKeydown, true)
 })
 </script>
 
@@ -340,19 +366,19 @@ onBeforeUnmount(() => {
     </UiButton>
 
     <nav :aria-label="t('任务导航')">
-      <UiButton class="nav-row" :class="{ selected: view === 'history' }" type="button" :title="iconRail ? t('全部任务') : undefined" @click="$emit('showView', 'history')">
+      <UiButton class="nav-row" :class="{ selected: view === 'history' }" :aria-current="view === 'history' ? 'page' : undefined" type="button" :title="iconRail ? t('全部任务') : undefined" @click="$emit('showView', 'history')">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 6h13M7 12h13M7 18h13" /><circle cx="3.5" cy="6" r=".7" /><circle cx="3.5" cy="12" r=".7" /><circle cx="3.5" cy="18" r=".7" /></svg></span>
         <span class="sidebar-label" :class="{ 'ui-visually-hidden': iconRail }">{{ t('全部任务') }}</span>
       </UiButton>
-      <UiButton class="nav-row" :class="{ selected: view === 'skills' }" type="button" :title="iconRail ? t('自定义模块') : undefined" @click="$emit('showView', 'skills')">
+      <UiButton class="nav-row" :class="{ selected: view === 'skills' }" :aria-current="view === 'skills' ? 'page' : undefined" type="button" :title="iconRail ? t('自定义模块') : undefined" @click="$emit('showView', 'skills')">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.2 4.5a2.8 2.8 0 1 1 5.6 0V7H17v2.2a2.8 2.8 0 1 1 0 5.6V17h-2.2a2.8 2.8 0 1 1-5.6 0H7v-2.2a2.8 2.8 0 1 1 0-5.6V7h2.2z" /></svg></span>
         <span class="sidebar-label" :class="{ 'ui-visually-hidden': iconRail }">{{ t('自定义模块') }}</span>
       </UiButton>
-      <UiButton class="nav-row" :class="{ selected: view === 'templates' }" type="button" :title="iconRail ? t('任务模板') : undefined" @click="$emit('showView', 'templates')">
+      <UiButton class="nav-row" :class="{ selected: view === 'templates' }" :aria-current="view === 'templates' ? 'page' : undefined" type="button" :title="iconRail ? t('任务模板') : undefined" @click="$emit('showView', 'templates')">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M9 3.5v3h6v-3M9 11h6M9 15h4" /></svg></span>
         <span class="sidebar-label" :class="{ 'ui-visually-hidden': iconRail }">{{ t('任务模板') }}</span>
       </UiButton>
-      <UiButton class="nav-row" :class="{ selected: view === 'scheduled' }" type="button" :title="iconRail ? t('定时任务') : undefined" @click="$emit('showView', 'scheduled')">
+      <UiButton class="nav-row" :class="{ selected: view === 'scheduled' }" :aria-current="view === 'scheduled' ? 'page' : undefined" type="button" :title="iconRail ? t('定时任务') : undefined" @click="$emit('showView', 'scheduled')">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></span>
         <span class="sidebar-label" :class="{ 'ui-visually-hidden': iconRail }">{{ t('定时任务') }}</span>
       </UiButton>
@@ -363,13 +389,17 @@ onBeforeUnmount(() => {
         v-if="listMode === 'recent' && visibleSelectedHistoryTask"
         class="history-item selected-history-item"
         :class="{ current: view === 'chat' && visibleSelectedHistoryTask.id === currentTaskId }"
+        :aria-current="view === 'chat' && visibleSelectedHistoryTask.id === currentTaskId ? 'page' : undefined"
         type="button"
         :title="iconRail ? taskRailTitle(visibleSelectedHistoryTask) : undefined"
         :aria-describedby="hoverMode === 'task-with-workspace' && hoveredTask?.id === visibleSelectedHistoryTask.id ? 'recent-task-hover-card' : undefined"
         @pointerenter="showTaskHover($event, visibleSelectedHistoryTask, 'task-with-workspace')"
         @pointerleave="scheduleHideTaskHover"
+        @focus="showTaskHover($event, visibleSelectedHistoryTask, 'task-with-workspace')"
+        @blur="scheduleHideTaskHover"
         @click="hideTaskHoverImmediately(); $emit('selectTask', visibleSelectedHistoryTask.id)"
         @contextmenu.prevent.stop="hideTaskHoverImmediately(); $emit('openContextMenu', $event, visibleSelectedHistoryTask, false)"
+        @keydown="handleTaskKeydown($event, visibleSelectedHistoryTask)"
       >
         <span v-if="iconRail" class="history-rail-badge" aria-hidden="true">
           <span class="history-rail-initial">{{ taskRailInitial(visibleSelectedHistoryTask) }}</span>
@@ -451,34 +481,48 @@ onBeforeUnmount(() => {
           </DropdownMenuRadioGroup>
         </UiMenu>
       </div>
-      <section v-if="listMode === 'recent'" class="history">
-        <UiButton
-          v-for="task in visibleRecentTasks"
-          :key="task.id"
-          class="history-item"
-          :class="{ current: view === 'chat' && task.id === currentTaskId }"
-          type="button"
-          :title="iconRail ? taskRailTitle(task) : undefined"
-          :aria-describedby="hoverMode === 'task-with-workspace' && hoveredTask?.id === task.id ? 'recent-task-hover-card' : undefined"
-          @pointerenter="showTaskHover($event, task, 'task-with-workspace')"
-          @pointerleave="scheduleHideTaskHover"
-          @click="hideTaskHoverImmediately(); $emit('selectTask', task.id)"
-          @contextmenu.prevent.stop="hideTaskHoverImmediately(); $emit('openContextMenu', $event, task, false)"
+      <section v-if="listMode === 'recent'" class="history" :aria-busy="historyLoading">
+        <div
+          v-if="historyLoading && visibleRecentTasks.length === 0 && !visibleSelectedHistoryTask"
+          class="loading-skeleton sidebar-loading-skeleton"
+          role="status"
+          :aria-label="t('正在读取任务…')"
         >
-          <span v-if="iconRail" class="history-rail-badge" aria-hidden="true">
-            <span class="history-rail-initial">{{ taskRailInitial(task) }}</span>
-            <span class="history-rail-status" :class="taskStatusTone(task.status)"></span>
-          </span>
-          <span class="history-copy" :class="{ 'ui-visually-hidden': iconRail }">
-            <strong>{{ task.title }}</strong>
-            <span class="history-meta">
-              <span v-if="recentTaskSubtitle === 'latest-run'" class="history-state"><span class="history-status" :class="taskStatusTone(task.status)"></span><small>{{ latestRunStatus(task) }}</small></span>
-              <span v-else class="history-state"><small>{{ recentTaskWorkspaceName(task) }}</small></span>
-              <time v-if="formatRecentTaskTime(task.updatedAt)" class="history-updated" :datetime="task.updatedAt">{{ formatRecentTaskTime(task.updatedAt) }}</time>
+          <span v-for="index in 3" :key="index" class="loading-skeleton-row"></span>
+        </div>
+        <template v-else>
+          <UiButton
+            v-for="task in visibleRecentTasks"
+            :key="task.id"
+            class="history-item"
+            :class="{ current: view === 'chat' && task.id === currentTaskId }"
+            :aria-current="view === 'chat' && task.id === currentTaskId ? 'page' : undefined"
+            type="button"
+            :title="iconRail ? taskRailTitle(task) : undefined"
+            :aria-describedby="hoverMode === 'task-with-workspace' && hoveredTask?.id === task.id ? 'recent-task-hover-card' : undefined"
+            @pointerenter="showTaskHover($event, task, 'task-with-workspace')"
+            @pointerleave="scheduleHideTaskHover"
+            @focus="showTaskHover($event, task, 'task-with-workspace')"
+            @blur="scheduleHideTaskHover"
+            @click="hideTaskHoverImmediately(); $emit('selectTask', task.id)"
+            @contextmenu.prevent.stop="hideTaskHoverImmediately(); $emit('openContextMenu', $event, task, false)"
+            @keydown="handleTaskKeydown($event, task)"
+          >
+            <span v-if="iconRail" class="history-rail-badge" aria-hidden="true">
+              <span class="history-rail-initial">{{ taskRailInitial(task) }}</span>
+              <span class="history-rail-status" :class="taskStatusTone(task.status)"></span>
             </span>
-          </span>
-        </UiButton>
-        <p v-if="visibleRecentTasks.length === 0 && !visibleSelectedHistoryTask" class="history-empty">{{ emptyTasksLabel }}</p>
+            <span class="history-copy" :class="{ 'ui-visually-hidden': iconRail }">
+              <strong>{{ task.title }}</strong>
+              <span class="history-meta">
+                <span v-if="recentTaskSubtitle === 'latest-run'" class="history-state"><span class="history-status" :class="taskStatusTone(task.status)"></span><small>{{ latestRunStatus(task) }}</small></span>
+                <span v-else class="history-state"><small>{{ recentTaskWorkspaceName(task) }}</small></span>
+                <time v-if="formatRecentTaskTime(task.updatedAt)" class="history-updated" :datetime="task.updatedAt">{{ formatRecentTaskTime(task.updatedAt) }}</time>
+              </span>
+            </span>
+          </UiButton>
+          <p v-if="visibleRecentTasks.length === 0 && !visibleSelectedHistoryTask" class="history-empty">{{ emptyTasksLabel }}</p>
+        </template>
       </section>
       <section v-else class="history history-grouped" :aria-busy="historyLoading">
         <div
@@ -505,6 +549,8 @@ onBeforeUnmount(() => {
                 :aria-describedby="hoverMode === 'workspace-only' && hoveredGroup?.key === group.key ? 'recent-task-hover-card' : undefined"
                 @pointerenter="showWorkspaceHover($event, group)"
                 @pointerleave="scheduleHideTaskHover"
+                @focus="showWorkspaceHover($event, group)"
+                @blur="scheduleHideTaskHover"
                 @click="hideTaskHoverImmediately(); toggleGroup(group.collapseKey)"
               >
                 <svg
@@ -539,13 +585,17 @@ onBeforeUnmount(() => {
                 :key="task.id"
                 class="history-item history-item-compact"
                 :class="{ current: view === 'chat' && task.id === currentTaskId }"
+                :aria-current="view === 'chat' && task.id === currentTaskId ? 'page' : undefined"
                 type="button"
                 :title="iconRail ? taskRailTitle(task) : undefined"
                 :aria-describedby="hoverMode === 'task-only' && hoveredTask?.id === task.id ? 'recent-task-hover-card' : undefined"
                 @pointerenter="showTaskHover($event, task, 'task-only')"
                 @pointerleave="scheduleHideTaskHover"
+                @focus="showTaskHover($event, task, 'task-only')"
+                @blur="scheduleHideTaskHover"
                 @click="hideTaskHoverImmediately(); $emit('selectTask', task.id)"
                 @contextmenu.prevent.stop="hideTaskHoverImmediately(); $emit('openContextMenu', $event, task, false)"
+                @keydown="handleTaskKeydown($event, task)"
               >
                 <span v-if="iconRail" class="history-rail-badge" aria-hidden="true">
                   <span class="history-rail-initial">{{ taskRailInitial(task) }}</span>

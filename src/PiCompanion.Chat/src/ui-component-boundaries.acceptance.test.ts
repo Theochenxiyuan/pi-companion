@@ -95,4 +95,21 @@ describe('UI component boundaries', () => {
     expect(tabRule?.groups?.declarations).toContain('justify-content: center')
     expect(tabRule?.groups?.declarations).toContain('text-align: center')
   })
+
+  it('keeps menu and listbox roles inside the shared UI layer', () => {
+    const violations = businessComponents.filter(path =>
+      /role=["'](?:menu|listbox)["']/u.test(readFileSync(path, 'utf8')))
+
+    expect(violations.map(path => relative(sourceRoot, path))).toEqual([])
+  })
+
+  it('does not strip focus outlines with outline: 0 or outline: none in business styles', () => {
+    const styleTargets = [...businessComponents, resolve(sourceRoot, 'styles.css')]
+    const violations = styleTargets.flatMap(path => {
+      const matches = readFileSync(path, 'utf8').match(/outline\s*:\s*(?:0|none)\b/giu)
+      return matches ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
+    })
+
+    expect(violations).toEqual([])
+  })
 })

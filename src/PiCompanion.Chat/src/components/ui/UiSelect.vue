@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { t } from '@/i18n'
+import { isImeComposing } from '@/utils/keyboard'
 
 export interface UiSelectOption {
   value: string
@@ -30,14 +31,19 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const listboxId = useId()
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const menu = ref<HTMLElement | null>(null)
 const searchInput = ref<HTMLInputElement | null>(null)
 const open = ref(false)
 const searchQuery = ref('')
+const highlightedIndex = ref(-1)
 const teleportTarget = ref<HTMLElement | string>('body')
 const menuStyle = ref<Record<string, string>>({})
+let typeaheadBuffer = ''
+let typeaheadTimer = 0
+
 const selectedLabel = computed(
   () => props.options.find((option) => option.value === props.modelValue)?.label ??
     (props.options.length ? props.modelValue : props.emptyLabel || t('暂无选项')),
@@ -46,6 +52,7 @@ const selectedTone = computed(
   () => props.options.find((option) => option.value === props.modelValue)?.tone ?? 'default',
 )
 const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder || t('搜索'))
+
 const groupedOptions = computed(() => {
   const groups: Array<{ label: string | null; options: UiSelectOption[] }> = []
   const query = searchQuery.value.trim().toLocaleLowerCase()
@@ -64,19 +71,185 @@ const groupedOptions = computed(() => {
   return groups
 })
 
-function toggle() {
+const flatOptions = computed(() => groupedOptions.value.flatMap(group => group.options))
+const highlightedValue = computed(() => flatOptions.value[highlightedIndex.value]?.value ?? null)
+const activeOptionId = computed(() =>
+  highlightedIndex.value >= 0 && highlightedIndex.value < flatOptions.value.length
+    ? optionElementId(highlightedIndex.value)
+    : undefined,
+)
+
+function optionIndex(value: string) {
+  return flatOptions.value.findIndex(option => option.value === value)
+}
+
+function optionElementId(index: number) {
+  return `${listboxId}-opt-${index}`
+}
+
+function syncInitialHighlight(preferEnd = false) {
+  const options = flatOptions.value
+  if (!options.length) {
+    highlightedIndex.value = -1
+    return
+  }
+  const current = options.findIndex(option => option.value === props.modelValue)
+  if (current >= 0) {
+    highlightedIndex.value = current
+    return
+  }
+  highlightedIndex.value = preferEnd ? options.length - 1 : 0
+}
+
+function scrollHighlightedIntoView() {
+  if (!activeOptionId.value) return
+  const element = document.getElementById(activeOptionId.value)
+  element?.scrollIntoView?.({ block: 'nearest' })
+}
+
+function setHighlight(index: number) {
+  const count = flatOptions.value.length
+  if (!count) {
+    highlightedIndex.value = -1
+    return
+  }
+  highlightedIndex.value = Math.max(0, Math.min(index, count - 1))
+  void nextTick(scrollHighlightedIntoView)
+}
+
+function moveHighlight(delta: number) {
+  const count = flatOptions.value.length
+  if (!count) return
+  if (highlightedIndex.value < 0) {
+    setHighlight(delta > 0 ? 0 : count - 1)
+    return
+  }
+  setHighlight(highlightedIndex.value + delta)
+}
+
+function openMenu(preferEnd = false) {
   if (props.disabled) return
   if (!open.value) {
     teleportTarget.value = root.value?.closest<HTMLElement>(
       '.ui-dialog-content',
     ) ?? document.body
+    syncInitialHighlight(preferEnd)
+    open.value = true
   }
-  open.value = !open.value
 }
 
-function select(value: string) {
-  emit('update:modelValue', value)
+function closeMenu(restoreFocus = false) {
+  if (!open.value) return
   open.value = false
+  if (restoreFocus) {
+    void nextTick(() => trigger.value?.focus())
+  }
+}
+
+function toggle() {
+  if (props.disabled) return
+  if (open.value) {
+    closeMenu(false)
+    return
+  }
+  openMenu(false)
+}
+
+function select(value: string, restoreFocus = true) {
+  emit('update:modelValue', value)
+  closeMenu(restoreFocus)
+}
+
+function commitHighlighted() {
+  const option = flatOptions.value[highlightedIndex.value] ?? flatOptions.value[0]
+  if (!option) return
+  select(option.value, true)
+}
+
+function handleTypeahead(key: string) {
+  if (typeaheadTimer) window.clearTimeout(typeaheadTimer)
+  typeaheadBuffer += key.toLocaleLowerCase()
+  typeaheadTimer = window.setTimeout(() => {
+    typeaheadBuffer = ''
+    typeaheadTimer = 0
+  }, 500)
+  const options = flatOptions.value
+  if (!options.length) return
+  const start = highlightedIndex.value >= 0 ? highlightedIndex.value : 0
+  for (let offset = 0; offset < options.length; offset += 1) {
+    const candidateIndex = (start + offset) % options.length
+    if (options[candidateIndex]?.label.toLocaleLowerCase().startsWith(typeaheadBuffer)) {
+      setHighlight(candidateIndex)
+      return
+    }
+  }
+}
+
+function handleTriggerKeydown(event: KeyboardEvent) {
+  if (props.disabled || isImeComposing(event)) return
+  if (!open.value) {
+    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      openMenu(false)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      openMenu(true)
+    }
+    return
+  }
+  handleOpenNavigation(event, false)
+}
+
+function handleSearchKeydown(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
+  handleOpenNavigation(event, true)
+}
+
+function handleOpenNavigation(event: KeyboardEvent, fromSearch: boolean) {
+  switch (event.key) {
+    case 'ArrowDown':
+      event.preventDefault()
+      moveHighlight(1)
+      return
+    case 'ArrowUp':
+      event.preventDefault()
+      moveHighlight(-1)
+      return
+    case 'Home':
+      if (!fromSearch) {
+        event.preventDefault()
+        setHighlight(0)
+      }
+      return
+    case 'End':
+      if (!fromSearch) {
+        event.preventDefault()
+        setHighlight(flatOptions.value.length - 1)
+      }
+      return
+    case 'Enter':
+      event.preventDefault()
+      commitHighlighted()
+      return
+    case ' ':
+      if (!fromSearch) {
+        event.preventDefault()
+        commitHighlighted()
+      }
+      return
+    case 'Escape':
+      event.preventDefault()
+      event.stopPropagation()
+      closeMenu(true)
+      return
+    case 'Tab':
+      closeMenu(false)
+      return
+    default:
+      if (!fromSearch && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        handleTypeahead(event.key)
+      }
+  }
 }
 
 function closeFromOutside(event: PointerEvent) {
@@ -84,26 +257,35 @@ function closeFromOutside(event: PointerEvent) {
   if (!root.value?.contains(target) && !menu.value?.contains(target)) open.value = false
 }
 
-function handleKeydown(event: KeyboardEvent) {
-  if (!open.value || event.key !== 'Escape' || event.isComposing) return
-  // Captured on window so the open menu consumes Escape before any enclosing
-  // dialog or app-level shortcut can treat it as "close everything".
-  event.preventDefault()
-  event.stopPropagation()
-  const focusWasInside = Boolean(menu.value?.contains(document.activeElement))
-  open.value = false
-  if (focusWasInside || document.activeElement === document.body) trigger.value?.focus()
+function handleWindowKeydown(event: KeyboardEvent) {
+  if (!open.value || isImeComposing(event)) return
+  if (event.key === 'Escape') {
+    // Captured on window so the open menu consumes Escape before any enclosing
+    // dialog or app-level shortcut can treat it as "close everything".
+    event.preventDefault()
+    event.stopPropagation()
+    const focusWasInside = Boolean(
+      menu.value?.contains(document.activeElement) ||
+      root.value?.contains(document.activeElement),
+    )
+    closeMenu(focusWasInside || document.activeElement === document.body)
+    return
+  }
+  const active = document.activeElement
+  if (active && menu.value?.contains(active) && active !== searchInput.value) {
+    handleOpenNavigation(event, false)
+  }
 }
 
 function updateMenuPosition() {
   if (!open.value || !root.value || !menu.value) return
-  const trigger = root.value.getBoundingClientRect()
+  const triggerRect = root.value.getBoundingClientRect()
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
   const margin = 8
   const gap = 4
-  const availableBelow = Math.max(0, viewportHeight - trigger.bottom - gap - margin)
-  const availableAbove = Math.max(0, trigger.top - gap - margin)
+  const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - gap - margin)
+  const availableAbove = Math.max(0, triggerRect.top - gap - margin)
   const desiredHeight = Math.min(320, (menu.value.scrollHeight || 318) + 2)
   const minimumUsefulHeight = Math.min(160, desiredHeight)
   const useTop = props.placement === 'top'
@@ -113,19 +295,19 @@ function updateMenuPosition() {
   const height = Math.min(desiredHeight, Math.max(72, availableHeight))
   const maximumHeight = Math.min(320, Math.max(72, availableHeight))
   const menuWidth = Math.min(
-    Math.max(trigger.width, menu.value.offsetWidth),
+    Math.max(triggerRect.width, menu.value.offsetWidth),
     Math.max(0, viewportWidth - margin * 2),
   )
-  const preferredLeft = props.align === 'end' ? trigger.right - menuWidth : trigger.left
+  const preferredLeft = props.align === 'end' ? triggerRect.right - menuWidth : triggerRect.left
   const left = Math.min(
     Math.max(margin, preferredLeft),
     Math.max(margin, viewportWidth - menuWidth - margin),
   )
-  const top = useTop ? Math.max(margin, trigger.top - gap - height) : trigger.bottom + gap
+  const top = useTop ? Math.max(margin, triggerRect.top - gap - height) : triggerRect.bottom + gap
   menuStyle.value = {
     top: `${Math.round(top)}px`,
     left: `${Math.round(left)}px`,
-    minWidth: `${Math.round(trigger.width)}px`,
+    minWidth: `${Math.round(triggerRect.width)}px`,
     maxWidth: `${Math.max(0, viewportWidth - margin * 2)}px`,
     maxHeight: `${Math.round(maximumHeight)}px`,
   }
@@ -138,12 +320,28 @@ function updateOpenMenuPosition() {
 watch(open, async (isOpen) => {
   if (!isOpen) {
     searchQuery.value = ''
+    highlightedIndex.value = -1
     menuStyle.value = {}
     return
   }
+  syncInitialHighlight(false)
   await nextTick()
   updateMenuPosition()
-  if (props.searchable) searchInput.value?.focus()
+  if (props.searchable) {
+    searchInput.value?.focus()
+  }
+  scrollHighlightedIntoView()
+})
+
+watch(flatOptions, (options) => {
+  if (!open.value) return
+  if (!options.length) {
+    highlightedIndex.value = -1
+    return
+  }
+  if (highlightedIndex.value < 0 || highlightedIndex.value >= options.length) {
+    highlightedIndex.value = 0
+  }
 })
 
 watch(() => props.disabled, (disabled) => {
@@ -152,14 +350,15 @@ watch(() => props.disabled, (disabled) => {
 
 onMounted(() => {
   window.addEventListener('pointerdown', closeFromOutside)
-  window.addEventListener('keydown', handleKeydown, true)
+  window.addEventListener('keydown', handleWindowKeydown, true)
   window.addEventListener('resize', updateOpenMenuPosition)
   window.addEventListener('scroll', updateOpenMenuPosition, true)
 })
 
 onBeforeUnmount(() => {
+  if (typeaheadTimer) window.clearTimeout(typeaheadTimer)
   window.removeEventListener('pointerdown', closeFromOutside)
-  window.removeEventListener('keydown', handleKeydown, true)
+  window.removeEventListener('keydown', handleWindowKeydown, true)
   window.removeEventListener('resize', updateOpenMenuPosition)
   window.removeEventListener('scroll', updateOpenMenuPosition, true)
 })
@@ -179,35 +378,60 @@ onBeforeUnmount(() => {
       :aria-label="ariaLabelText"
       aria-haspopup="listbox"
       :aria-expanded="open"
+      :aria-controls="open ? listboxId : undefined"
+      :aria-activedescendant="open && !searchable ? activeOptionId : undefined"
       @click="toggle"
+      @keydown="handleTriggerKeydown"
     >
       <span>{{ selectedLabel }}</span>
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" /></svg>
     </button>
     <Teleport :to="teleportTarget">
-      <div v-if="open" ref="menu" class="app-select-menu" :class="{ searchable }" :style="menuStyle" role="listbox" :aria-label="ariaLabelText">
+      <div
+        v-if="open"
+        :id="listboxId"
+        ref="menu"
+        class="app-select-menu"
+        :class="{ searchable }"
+        :style="menuStyle"
+        role="listbox"
+        :aria-label="ariaLabelText"
+      >
         <input
           v-if="searchable"
           ref="searchInput"
           v-model="searchQuery"
           class="app-select-search"
           type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="open"
+          :aria-controls="listboxId"
+          :aria-activedescendant="activeOptionId"
           :placeholder="resolvedSearchPlaceholder"
           :aria-label="resolvedSearchPlaceholder"
+          @keydown="handleSearchKeydown"
         />
         <div class="app-select-options">
           <section v-for="group in groupedOptions" :key="group.label ?? '__ungrouped'" class="app-select-group">
             <div v-if="group.label" class="app-select-group-label">{{ group.label }}</div>
             <button
               v-for="option in group.options"
+              :id="optionElementId(optionIndex(option.value))"
               :key="option.value"
               class="app-select-option"
-              :class="{ selected: option.value === modelValue, danger: option.tone === 'danger' }"
+              :class="{
+                selected: option.value === modelValue,
+                highlighted: option.value === highlightedValue,
+                danger: option.tone === 'danger',
+              }"
               type="button"
               role="option"
+              tabindex="-1"
               :title="option.tooltip"
               :aria-selected="option.value === modelValue"
-              @click="select(option.value)"
+              @mouseenter="setHighlight(optionIndex(option.value))"
+              @click="select(option.value, true)"
             >
               <span>{{ option.label }}</span>
               <svg v-if="option.value === modelValue" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 6 2.2 2.2L9.5 3.5" /></svg>
@@ -224,7 +448,7 @@ onBeforeUnmount(() => {
 .app-select { position: relative; min-width: 0; }
 .app-select-trigger {
   border: 1px solid var(--color-border-subtle); width: 100%; min-height: 29px; color: var(--color-text-secondary);
-  cursor: pointer; background: var(--color-tone-2); border-radius: 6px; outline: 0;
+  cursor: pointer; background: var(--color-tone-2); border-radius: 6px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 13px 5px 8px;
   font-size: var(--font-size-body-sm); font-weight: var(--font-weight-regular);
 }
@@ -249,7 +473,7 @@ onBeforeUnmount(() => {
 .app-select-menu.searchable { min-width: min(220px, calc(100vw - 24px)); }
 .app-select-search {
   box-sizing: border-box; width: calc(100% - 8px); flex: none; margin: 4px 4px 5px; padding: 7px 9px;
-  border: 1px solid var(--color-border-subtle); border-radius: 5px; outline: 0; background: var(--color-tone-2); color: var(--color-text-primary); font-size: var(--font-size-body-sm);
+  border: 1px solid var(--color-border-subtle); border-radius: 5px; background: var(--color-tone-2); color: var(--color-text-primary); font-size: var(--font-size-body-sm);
 }
 .app-select-search:focus { border-color: var(--color-tone-9); }
 .app-select-search:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
@@ -262,9 +486,10 @@ onBeforeUnmount(() => {
   background: transparent; border-radius: 5px; display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 6px 8px; font-size: var(--font-size-body-sm);
 }
-.app-select-option:hover, .app-select-option.selected { color: var(--color-text-primary); background: var(--color-bg-hover); }
+.app-select-option:hover, .app-select-option.highlighted, .app-select-option.selected { color: var(--color-text-primary); background: var(--color-bg-hover); }
+.app-select-option.highlighted { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .app-select-option.danger { color: var(--color-danger-text); }
-.app-select-option.danger:hover, .app-select-option.danger.selected { color: var(--color-danger-text-strong); background: var(--color-danger-surface); }
+.app-select-option.danger:hover, .app-select-option.danger.highlighted, .app-select-option.danger.selected { color: var(--color-danger-text-strong); background: var(--color-danger-surface); }
 .app-select-empty { padding: 12px 8px; color: var(--color-text-tertiary); font-size: var(--font-size-caption); text-align: center; }
 .app-select-option svg {
   fill: none; stroke: currentColor; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round;

@@ -224,16 +224,26 @@ function confirmRemoval() {
         <UiInput v-model="search" type="search" :placeholder="t('搜索技能')" :aria-label="t('搜索技能')" />
       </label>
 
-      <div v-if="removalResult" class="skill-manager-result" :class="{ failed: !removalResult.succeeded }">
+      <div
+        v-if="removalResult"
+        class="skill-manager-result"
+        :class="{ failed: !removalResult.succeeded }"
+        :role="removalResult.succeeded ? 'status' : 'alert'"
+      >
         {{ removalResult.message }}
       </div>
-      <div v-if="trustResult" class="skill-manager-result" :class="{ failed: !trustResult.succeeded }">
+      <div
+        v-if="trustResult"
+        class="skill-manager-result"
+        :class="{ failed: !trustResult.succeeded }"
+        :role="trustResult.succeeded ? 'status' : 'alert'"
+      >
         {{ trustResult.message }}
       </div>
       <div v-if="error" class="skill-manager-error" role="alert">{{ error }}</div>
 
       <div class="skill-manager-list" :class="{ 'single-section': sections.length === 1 }">
-        <div v-if="loading && !snapshot" class="skill-manager-state">{{ t('正在读取本地技能…') }}</div>
+        <div v-if="loading && !snapshot" class="skill-manager-state" role="status">{{ t('正在读取本地技能…') }}</div>
         <section v-for="section in sections" :key="section.id" class="skill-manager-section">
           <div class="skill-manager-section-heading">
             <h2>{{ section.label }}</h2>
@@ -319,8 +329,10 @@ function confirmRemoval() {
 .skill-manager-trust button { flex: none; min-height: 32px; padding: 5px 11px; border: 1px solid var(--color-warning-border); border-radius: 7px; background: var(--color-tone-3); color: var(--color-warning-text); cursor: pointer; font: inherit; }
 .skill-manager-trust button:disabled { cursor: default; opacity: .6; }
 .skill-manager-search { display: flex; align-items: center; gap: 9px; margin: 16px 24px 10px; padding: 8px 11px; border: 1px solid var(--color-tone-7); border-radius: 8px; background: var(--color-tone-4); }
+.skill-manager-search:focus-within { border-color: var(--color-tone-10); outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .skill-manager-search svg { width: 16px; fill: none; stroke: var(--color-tone-10); stroke-width: 1.5; }
-.skill-manager-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--color-tone-14); font: inherit; }
+.skill-manager-search input { width: 100%; border: 0; background: transparent; color: var(--color-tone-14); font: inherit; }
+.skill-manager-search input:focus-visible { outline-color: transparent; }
 .skill-manager-result, .skill-manager-error { margin: 0 24px 10px; padding: 9px 11px; border-radius: 7px; background: var(--color-success-surface); color: var(--color-success-text); font-size: var(--font-size-caption); }
 .skill-manager-result.failed, .skill-manager-error { background: var(--color-danger-surface); color: var(--color-danger-text); }
 .skill-manager-list { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); flex: 1 1 auto; gap: 16px; min-height: 0; overflow: hidden; padding: 6px 24px 24px; }

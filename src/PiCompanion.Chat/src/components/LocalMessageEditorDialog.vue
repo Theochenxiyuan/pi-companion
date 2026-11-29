@@ -93,6 +93,7 @@ onMounted(() => {
         <p v-if="attachments.length" class="local-message-editor-note">{{ t('含附件的项目不能立即调整或定为后续，只能作为新一轮发送。') }}</p>
       </div>
       <footer>
+        <span class="local-message-editor-shortcut">{{ t('Ctrl + Enter 确认') }}</span>
         <UiButton type="button" @click="$emit('cancel')">{{ t('取消') }}</UiButton>
         <UiButton class="primary" type="button" :disabled="!message.trim()" @click="confirm">{{ t('确认') }}</UiButton>
       </footer>

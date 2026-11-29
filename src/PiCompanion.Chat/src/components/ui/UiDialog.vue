@@ -65,12 +65,13 @@ function handleBackdropMouseDown(event: MouseEvent) {
           class="ui-dialog-content"
           :class="contentClass"
           :role="alert ? 'alertdialog' : 'dialog'"
+          :aria-describedby="description ? undefined : undefined"
           aria-modal="true"
           @pointer-down-outside="handlePointerDownOutside"
           @escape-key-down="handleEscape"
         >
           <DialogTitle as="span" class="ui-visually-hidden">{{ title }}</DialogTitle>
-          <DialogDescription as="span" class="ui-visually-hidden">
+          <DialogDescription v-if="description" as="span" class="ui-visually-hidden">
             {{ description }}
           </DialogDescription>
           <slot />

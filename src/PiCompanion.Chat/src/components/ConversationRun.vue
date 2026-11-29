@@ -198,6 +198,24 @@ function toggleSummary() {
   if (!summaryExpanded.value) nextTick(measureSummaryOverflow)
 }
 
+const completionAnnouncement = ref('')
+
+watch(
+  () => props.run.status,
+  (nextStatus, previousStatus) => {
+    if (!previousStatus || previousStatus === nextStatus) return
+    if (nextStatus === 'Completed') {
+      completionAnnouncement.value = t('本轮回复已完成。')
+    } else if (nextStatus === 'Failed') {
+      completionAnnouncement.value = t('本轮任务执行失败。')
+    } else if (nextStatus === 'Interrupted') {
+      completionAnnouncement.value = t('本轮任务已停止。')
+    } else {
+      completionAnnouncement.value = ''
+    }
+  },
+)
+
 onMounted(() => {
   nextTick(observeSummaryOverflow)
 })
@@ -668,5 +686,8 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
         />
       </div>
     </article>
+    <p v-if="completionAnnouncement" class="ui-visually-hidden" role="status" aria-live="polite">
+      {{ completionAnnouncement }}
+    </p>
   </section>
 </template>

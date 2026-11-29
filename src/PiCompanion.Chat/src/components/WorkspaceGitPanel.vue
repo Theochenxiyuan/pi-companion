@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { UiButton, UiDialog, UiInput, UiNativeSelect, UiTextarea } from '@/components/ui'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { UiButton, UiDialog, UiInput, UiListbox, UiNativeSelect, UiTextarea } from '@/components/ui'
 import type {
   WorkspaceGitAction,
   WorkspaceGitActionCompleted,
@@ -50,6 +50,10 @@ const newBranchName = ref('')
 const branchMenuOpen = ref(false)
 const branchSearch = ref('')
 const branchMenuRoot = ref<HTMLElement | null>(null)
+const branchTrigger = ref<InstanceType<typeof UiButton> | null>(null)
+const branchListId = useId()
+const gitTabPrefix = useId()
+const highlightedBranchIndex = ref(0)
 const commitMessageInput = ref<InstanceType<typeof UiTextarea> | null>(null)
 const stagedExpanded = ref(true)
 const pendingConfirmation = ref<
@@ -261,6 +265,74 @@ function resizeCommitMessage() {
   commitMessageInput.value?.resizeToContent(120)
 }
 
+const gitTabs = ['commit', 'update', 'history'] as const
+
+const activeBranchOptionId = computed(() =>
+  highlightedBranchIndex.value >= 0 && highlightedBranchIndex.value < filteredBranches.value.length
+    ? `${branchListId}-branch-${highlightedBranchIndex.value}`
+    : undefined)
+
+watch([branchMenuOpen, filteredBranches], ([open, list]) => {
+  if (!open) {
+    highlightedBranchIndex.value = 0
+    return
+  }
+  const currentIndex = list.findIndex(branch => branch.isCurrent || branch.name === snapshot.value?.branch)
+  highlightedBranchIndex.value = currentIndex >= 0 ? currentIndex : list.length ? 0 : -1
+})
+
+function closeBranchMenuAndFocus() {
+  if (!branchMenuOpen.value) return
+  branchMenuOpen.value = false
+  branchSearch.value = ''
+  void nextTick(() => {
+    const el = branchTrigger.value?.$el as HTMLElement | undefined
+    el?.focus()
+  })
+}
+
+function handleBranchMenuKeydown(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
+  if (event.key === 'Escape' && branchMenuOpen.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    closeBranchMenuAndFocus()
+  }
+}
+
+function handleBranchSearchKeydown(event: KeyboardEvent) {
+  if (isImeComposing(event)) return
+  const list = filteredBranches.value
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (list.length) highlightedBranchIndex.value = Math.min(list.length - 1, highlightedBranchIndex.value + 1)
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (list.length) highlightedBranchIndex.value = Math.max(0, highlightedBranchIndex.value - 1)
+  } else if (event.key === 'Enter' && list.length) {
+    event.preventDefault()
+    const target = list[highlightedBranchIndex.value] ?? list[0]
+    if (target && !(branchMutationDisabled.value && target.name !== snapshot.value?.branch)) {
+      changeBranch(target.name)
+      void nextTick(() => (branchTrigger.value?.$el as HTMLElement | undefined)?.focus())
+    }
+  }
+}
+
+function handleGitTabKeydown(event: KeyboardEvent, index: number) {
+  if (isImeComposing(event)) return
+  let nextIndex = -1
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % gitTabs.length
+  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + gitTabs.length) % gitTabs.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = gitTabs.length - 1
+  if (nextIndex < 0) return
+  event.preventDefault()
+  const nextTab = gitTabs[nextIndex]!
+  selectTab(nextTab)
+  void nextTick(() => document.getElementById(`${gitTabPrefix}-tab-${nextTab}`)?.focus())
+}
+
 function changeBranch(branch: string) {
   branchMenuOpen.value = false
   branchSearch.value = ''
@@ -317,15 +389,17 @@ function formatCommitDate(value: string) {
 <template>
   <section class="workspace-git-panel" :aria-label="t('Git 工作区变更')">
     <header class="git-branch-row">
-      <div ref="branchMenuRoot" class="git-branch-select">
+      <div ref="branchMenuRoot" class="git-branch-select" @keydown="handleBranchMenuKeydown">
         <UiButton
           v-if="snapshot?.isRepository && branches.length"
+          ref="branchTrigger"
           class="git-current-branch"
           type="button"
+          aria-haspopup="listbox"
+          :aria-controls="branchMenuOpen ? branchListId : undefined"
           :aria-label="t('切换本地分支')"
           :aria-expanded="branchMenuOpen"
           @click="toggleBranchMenu"
-          @keydown.esc="branchMenuOpen = false"
         >
           <svg class="git-branch-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4" r="1.7" /><circle cx="5" cy="15.5" r="1.7" /><circle cx="14.5" cy="7" r="1.7" /><path d="M5 5.7v8.1M6.7 6.5c4.2 0 3.7.5 6.1.5" /></svg>
           <strong>{{ snapshot.branch ?? 'Git' }}</strong>
@@ -339,24 +413,45 @@ function formatCommitDate(value: string) {
         <div v-if="branchMenuOpen" class="git-branch-menu">
           <label class="git-branch-search">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" /><path d="m12.3 12.3 4 4" /></svg>
-            <UiInput v-model="branchSearch" type="search" :placeholder="t('搜索分支…')" autofocus />
+            <UiInput
+              v-model="branchSearch"
+              type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="branchMenuOpen"
+              :aria-controls="branchListId"
+              :aria-activedescendant="activeBranchOptionId"
+              :aria-label="t('搜索分支')"
+              :placeholder="t('搜索分支…')"
+              autofocus
+              @keydown="handleBranchSearchKeydown"
+            />
           </label>
           <UiButton class="git-create-branch-option" type="button" :disabled="branchMutationDisabled" @click="beginCreateBranch">
             <span aria-hidden="true">+</span>{{ t('创建新分支…') }}
           </UiButton>
           <div class="git-branch-menu-heading">{{ t('本地分支') }}</div>
-          <UiButton
-            v-for="branch in filteredBranches"
-            :key="branch.name"
-            class="git-branch-option"
-            type="button"
-            :class="{ current: branch.isCurrent || branch.name === snapshot?.branch }"
-            :disabled="branchMutationDisabled && branch.name !== snapshot?.branch"
-            @click="changeBranch(branch.name)"
-          >
-            <span>{{ branch.name }}</span>
-            <strong v-if="branch.isCurrent || branch.name === snapshot?.branch">{{ t('当前') }}</strong>
-          </UiButton>
+          <UiListbox :id="branchListId" class="git-branch-listbox" :aria-label="t('本地分支')">
+            <UiButton
+              v-for="(branch, index) in filteredBranches"
+              :id="`${branchListId}-branch-${index}`"
+              :key="branch.name"
+              class="git-branch-option"
+              type="button"
+              role="option"
+              :aria-selected="branch.isCurrent || branch.name === snapshot?.branch"
+              :class="{
+                current: branch.isCurrent || branch.name === snapshot?.branch,
+                highlighted: index === highlightedBranchIndex,
+              }"
+              :disabled="branchMutationDisabled && branch.name !== snapshot?.branch"
+              @mouseenter="highlightedBranchIndex = index"
+              @click="changeBranch(branch.name)"
+            >
+              <span>{{ branch.name }}</span>
+              <strong v-if="branch.isCurrent || branch.name === snapshot?.branch">{{ t('当前') }}</strong>
+            </UiButton>
+          </UiListbox>
           <div v-if="!filteredBranches.length" class="git-branch-menu-empty">{{ t('没有匹配的分支') }}</div>
         </div>
       </div>
@@ -368,26 +463,60 @@ function formatCommitDate(value: string) {
     </header>
 
     <form v-if="creatingBranch" class="git-new-branch" @submit.prevent="createBranch">
-      <UiInput v-model="newBranchName" :placeholder="t('分支名称')" maxlength="255" autofocus />
+      <UiInput v-model="newBranchName" :aria-label="t('新分支名称')" :placeholder="t('分支名称')" maxlength="255" autofocus />
       <UiButton type="button" @click="creatingBranch = false">{{ t('取消') }}</UiButton>
       <UiButton class="primary" type="submit" :disabled="!newBranchName.trim() || Boolean(pendingAction)">{{ t('创建') }}</UiButton>
     </form>
 
     <div v-if="!workingDirectory" class="git-panel-empty">{{ t('选择工作目录后显示 Git 变更') }}</div>
-    <div v-else-if="!snapshot" class="git-panel-empty"><span class="ui-spinner file-loading-spinner"></span>{{ t('正在读取 Git 状态…') }}</div>
-    <div v-else-if="snapshot.error" class="git-panel-empty error">{{ snapshot.error }}</div>
+    <div v-else-if="!snapshot" class="git-panel-empty" role="status"><span class="ui-spinner file-loading-spinner"></span>{{ t('正在读取 Git 状态…') }}</div>
+    <div v-else-if="snapshot.error" class="git-panel-empty error" role="alert">{{ snapshot.error }}</div>
     <div v-else-if="!snapshot.isRepository" class="git-panel-empty">{{ t('当前工作目录不是 Git 仓库') }}</div>
 
     <template v-else>
-      <nav class="git-mode-tabs" :aria-label="t('Git 操作')">
-        <UiButton type="button" :class="{ active: activeTab === 'commit' }" @click="selectTab('commit')">
-          {{ t('提交') }}
-        </UiButton>
-        <UiButton type="button" :class="{ active: activeTab === 'update' }" @click="selectTab('update')">{{ t('更新') }}</UiButton>
-        <UiButton type="button" :class="{ active: activeTab === 'history' }" @click="selectTab('history')">{{ t('提交历史') }}</UiButton>
-      </nav>
+      <div class="git-mode-tabs" role="tablist" :aria-label="t('Git 操作')">
+        <UiButton
+          :id="`${gitTabPrefix}-tab-commit`"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'commit'"
+          :aria-controls="`${gitTabPrefix}-panel-commit`"
+          :tabindex="activeTab === 'commit' ? 0 : -1"
+          :class="{ active: activeTab === 'commit' }"
+          @click="selectTab('commit')"
+          @keydown="handleGitTabKeydown($event, 0)"
+        >{{ t('提交') }}</UiButton>
+        <UiButton
+          :id="`${gitTabPrefix}-tab-update`"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'update'"
+          :aria-controls="`${gitTabPrefix}-panel-update`"
+          :tabindex="activeTab === 'update' ? 0 : -1"
+          :class="{ active: activeTab === 'update' }"
+          @click="selectTab('update')"
+          @keydown="handleGitTabKeydown($event, 1)"
+        >{{ t('更新') }}</UiButton>
+        <UiButton
+          :id="`${gitTabPrefix}-tab-history`"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'history'"
+          :aria-controls="`${gitTabPrefix}-panel-history`"
+          :tabindex="activeTab === 'history' ? 0 : -1"
+          :class="{ active: activeTab === 'history' }"
+          @click="selectTab('history')"
+          @keydown="handleGitTabKeydown($event, 2)"
+        >{{ t('提交历史') }}</UiButton>
+      </div>
 
-      <section v-if="activeTab === 'commit'" class="git-commit-view">
+      <section
+        v-if="activeTab === 'commit'"
+        :id="`${gitTabPrefix}-panel-commit`"
+        role="tabpanel"
+        :aria-labelledby="`${gitTabPrefix}-tab-commit`"
+        class="git-commit-view"
+      >
         <div class="git-change-section">
           <section v-if="stagedEntries.length" class="git-change-group">
             <header>
@@ -481,6 +610,7 @@ function formatCommitDate(value: string) {
           <UiTextarea
             ref="commitMessageInput"
             v-model="commitMessage"
+            :aria-label="t('提交信息')"
             :placeholder="t('提交信息')"
             maxlength="4000"
             rows="1"
@@ -492,20 +622,26 @@ function formatCommitDate(value: string) {
             <span v-if="pendingAction === 'commit'" class="ui-spinner file-loading-spinner"></span>
             {{ t('提交') }}
           </UiButton>
-          <p v-if="commitMessageResult?.error" class="git-commit-message-notice error">
+          <p v-if="commitMessageResult?.error" class="git-commit-message-notice error" role="alert">
             {{ commitMessageResult.error }}
           </p>
-          <p v-else-if="generatedMessageStale" class="git-commit-message-notice warning">
+          <p v-else-if="generatedMessageStale" class="git-commit-message-notice warning" role="status">
             {{ t('暂存内容已变化，请重新生成提交信息。') }}
           </p>
-          <p v-else-if="commitMessageResult?.succeeded && commitMessageResult.truncatedInput" class="git-commit-message-notice">
+          <p v-else-if="commitMessageResult?.succeeded && commitMessageResult.truncatedInput" class="git-commit-message-notice" role="status">
             {{ t('Diff 较大，提交信息根据已读取的暂存内容生成。') }}
           </p>
         </form>
       </section>
 
-      <section v-else-if="activeTab === 'update'" class="git-update-view">
-        <div v-if="operationState !== 'None'" class="git-operation-alert">
+      <section
+        v-else-if="activeTab === 'update'"
+        :id="`${gitTabPrefix}-panel-update`"
+        role="tabpanel"
+        :aria-labelledby="`${gitTabPrefix}-tab-update`"
+        class="git-update-view"
+      >
+        <div v-if="operationState !== 'None'" class="git-operation-alert" role="alert">
           <strong>{{ t('Git 操作尚未完成') }}</strong>
           <p>{{ t(operationState === 'Merge' ? '仓库正在合并；可处理冲突后提交，或中止合并。' : '仓库正在变基；请在外部 Git 工具中继续，或在这里中止变基。') }}</p>
           <UiButton class="danger" type="button" :disabled="Boolean(pendingAction)" @click="requestAbortOperation">{{ t('中止操作') }}</UiButton>
@@ -561,12 +697,18 @@ function formatCommitDate(value: string) {
         </template>
       </section>
 
-      <section v-else class="git-history-view">
-        <div v-if="!history" class="git-panel-empty">
+      <section
+        v-else
+        :id="`${gitTabPrefix}-panel-history`"
+        role="tabpanel"
+        :aria-labelledby="`${gitTabPrefix}-tab-history`"
+        class="git-history-view"
+      >
+        <div v-if="!history" class="git-panel-empty" role="status">
           <span v-if="historyLoading" class="ui-spinner file-loading-spinner"></span>
           {{ t('正在读取提交历史…') }}
         </div>
-        <div v-else-if="history.error && !history.entries.length" class="git-panel-empty error">{{ history.error }}</div>
+        <div v-else-if="history.error && !history.entries.length" class="git-panel-empty error" role="alert">{{ history.error }}</div>
         <div v-else-if="!history.entries.length" class="git-panel-empty">{{ t('还没有提交历史') }}</div>
         <div v-else class="git-history-list">
           <UiButton
@@ -583,7 +725,7 @@ function formatCommitDate(value: string) {
             </span>
             <code>{{ commit.shortHash }}</code>
           </UiButton>
-          <p v-if="history.error" class="git-history-load-error">{{ history.error }}</p>
+          <p v-if="history.error" class="git-history-load-error" role="alert">{{ history.error }}</p>
           <div v-if="history.hasMore" class="git-history-load-more">
             <UiButton type="button" :disabled="historyLoading" @click="emit('refreshHistory', true)">
               <span v-if="historyLoading" class="ui-spinner file-loading-spinner"></span>

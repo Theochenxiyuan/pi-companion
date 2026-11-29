@@ -1249,6 +1249,19 @@ const english: Record<string, string> = {
   '将把 {target} 变基到 {source}。{target} 上独有的提交会被重新创建，提交哈希会改变；如果这些提交已经推送，之后需要强制推送。': 'This rebases {target} onto {source}. Commits that exist only on {target} are recreated with new hashes; if they were already pushed, you will need to force-push afterward.',
   '将放弃本次合并：已解决的冲突和合并结果会被丢弃，工作区恢复到合并前的状态。': 'This abandons the merge. Resolved conflicts and merge results are discarded, and the working tree returns to its state before the merge.',
   '将放弃本次变基：已重新应用的提交和冲突处理会被丢弃，分支恢复到变基前的状态。': 'This abandons the rebase. Replayed commits and conflict resolutions are discarded, and the branch returns to its state before the rebase.',
+  'Ctrl + Enter 确认': 'Ctrl + Enter to confirm',
+  '拖动或按上下方向键调整顺序': 'Drag or use Up/Down arrow keys to reorder',
+  '输入任务内容': 'Enter task prompt',
+  '搜索分支': 'Search branches',
+  '新分支名称': 'New branch name',
+  '搜索文件': 'Search files',
+  '文件操作': 'File actions',
+  '本轮回复已完成。': 'Assistant response completed.',
+  '本轮任务执行失败。': 'Run failed.',
+  '本轮任务已停止。': 'Run stopped.',
+  '保存中…': 'Saving…',
+  '保存失败，请重试。': 'Failed to save. Please try again.',
+  '操作失败，请重试。': 'Action failed. Please try again.',
 }
 
 const currentLocale = ref<AppLocale>('zh-CN')

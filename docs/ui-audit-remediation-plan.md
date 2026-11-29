@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2（`56d6c3f`、`1143a23`）已提交，阶段 3 批次 A（WPF 桌面壳：UI-301～UI-310）已实施（见 6.5 实施记录），阶段 3 批次 B（Vue Agent Chat：UI-321～UI-333）与阶段 4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2（`56d6c3f`、`1143a23`）已提交，阶段 3（批次 A WPF 桌面壳：UI-301～UI-310；批次 B Vue Agent Chat：UI-321～UI-333 与 6.4 护栏）已全部实施（见 6.5 实施记录），阶段 4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -225,7 +225,7 @@
 
 ### 6.5 实施记录
 
-阶段 3 批次 A（WPF 桌面壳：UI-301～UI-310）已实施，批次 B（Vue Agent Chat：UI-321～UI-333）待实施：
+阶段 3 的 WPF 桌面壳（UI-301～UI-310）与 Vue Agent Chat（UI-321～UI-333 及 6.4 护栏）已全部实施：
 
 | ID | 状态 | 实施说明 |
 | --- | --- | --- |
@@ -239,6 +239,20 @@
 | UI-308 | ✅ | `DesktopLocalizer` 扩展支持本地化 `AutomationProperties.Name` 并遍历 `Popup.Child` 与 `ContextMenu`；`MainWindow` 新增 `RefreshLocalization()` 并接入 `DesktopShell.ApplySettings`；确认单复数英文提示已生效 |
 | UI-309 | ✅ | 补齐模型搜索占位、Monitor 任务切换提示、复制错误信息、错误提示条、回答“其他…”选项显示（保持协议匹配）与桥接/回退文案到 `DesktopLocalizer` |
 | UI-310 | ✅ | `PromptComposerWindow` 通过统一 `PrepareForShow()` 统一 `ShowNearCursor` 与 `ShowActivation` 的草稿清理策略，并在提交/转到对话后清空草稿；提交等待期间展示 `StartPendingIndicator` 加载动画与文字 |
+| UI-321 | ✅ | `UiSelect.vue` 补齐完整 WAI-ARIA 1.2 键盘交互（`ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Space`/`Escape`/首字检索）、`aria-controls`、`aria-activedescendant`、可搜索 `combobox` 键盘导航、选项高亮态及关闭后焦点归还触发器 |
+| UI-322 | ✅ | 新增基于 reka-ui `DropdownMenu` 的 `UiFloatingMenu` 与 `UiListbox`；任务右键菜单（`TaskManagementOverlays`）、文件树右键菜单（`WorkspaceInspector`）与全部任务页工作区菜单（`TaskManagementView`）全部迁移到 `UiFloatingMenu` / `UiMenu` |
+| UI-323 | ✅ | 侧栏任务、全部任务行与文件树行均支持 `ContextMenu` / `Shift+F10` 键盘打开上下文菜单并归还焦点；本地待发送队列拖拽手柄支持 `ArrowUp` / `ArrowDown` 键盘调序 |
+| UI-324 | ✅ | `WorkspaceSidebar` 任务与工作区悬浮卡补齐 `focus` / `blur` 触发及全局 `Escape` 立即关闭（满足 WCAG 1.4.13） |
+| UI-325 | ✅ | `WorkspaceGitPanel` 分支选择器将 `Escape` 移至容器级并归还焦点至触发器，经 `UiListbox` 补齐 `combobox`/`listbox`/`option` 语义与方向键/Enter 选择 |
+| UI-326 | ✅ | 设置导航与侧栏任务补 `aria-current="page"`；右侧栏、Git 面板与自定义模块（`SkillsView`）标签页补齐 `tablist`/`tab`/`tabpanel`、`aria-controls`、roving tabindex 与左右/Home/End 方向键切换 |
+| UI-327 | ✅ | `WorkspaceInspector` 文件树补齐 `role="tree"`、`role="treeitem"`、`aria-level`、roving tabindex 与 `ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`/`Home`/`End` 展开折叠导航 |
+| UI-328 | ✅ | `SkillManagementModal` 卸载/信任结果、`WorkspaceGitPanel` 错误/冲突警示与状态补齐 `role="alert"` / `role="status"`；`ConversationRun` 在单轮运行结束时通过隐藏 live region 播报完成/失败/停止状态 |
+| UI-329 | ✅ | 为文件搜索、Git 分支搜索/新建/提交信息、Composer 输入框补齐 `aria-label`；自定义 Provider 表单补齐 `aria-required`、`aria-invalid` 与 `aria-describedby="custom-provider-error"` |
+| UI-330 | ✅ | 移除业务组件与 `styles.css` 全部无条件 `outline: 0` / `outline: none`，搜索框包装容器统一 `:focus-within` 2px 焦点环 |
+| UI-331 | ✅ | 侧栏拖拽条补齐 2px 焦点环与高亮指示线；成对补齐按钮、列表行、标签页的 `:focus-visible` / `:focus-within` 态，并增加 `.git-change-file:focus-within .git-change-action { opacity: 1 }` |
+| UI-332 | ✅ | `UiDialog` 仅在传入 `description` 时渲染 `DialogDescription`；`LocalMessageEditorDialog` 底部补齐 `Ctrl + Enter 确认` 快捷键提示 |
+| UI-333 | ✅ | 任务重命名、删除确认、模板保存与定时任务保存改为提交时进入 pending 并禁用按钮、等待宿主确认后关闭（失败时保留草稿并展示内联错误）；侧栏单列表模式补齐加载骨架屏；模板与定时任务页补齐加载失败与重试状态 |
+| 6.4 护栏 | ✅ | 扩展 `ui-component-boundaries.acceptance.test.ts` 禁止业务组件/样式出现 `outline: 0`/`outline: none` 与业务组件出现 `role="menu"`/`role="listbox"`；新增 `UiSelect.acceptance.test.ts` 覆盖下拉、弹窗描述、标签页与 Git 分支选择器键盘单测 |
 
 ---
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { UiButton, UiDialog, UiInput, UiMenu, UiMenuItem, UiSelect } from '@/components/ui'
+import { isImeComposing } from '@/utils/keyboard'
 import AppMoreMenu from '@/components/AppMoreMenu.vue'
 import McpSettings from '@/components/McpSettings.vue'
 import type {
@@ -489,6 +490,22 @@ function chooseImportSource(sourceKind: SkillImportSourceKind) {
   reselectMenuOpen.value = false
   emit('beginImport', sourceKind)
 }
+const customizationTabPrefix = useId()
+const customizationTabs = ['skills', 'mcp'] as const
+
+function handleCustomizationTabKeydown(event: KeyboardEvent, index: number) {
+  if (isImeComposing(event)) return
+  let nextIndex = -1
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % customizationTabs.length
+  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + customizationTabs.length) % customizationTabs.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = customizationTabs.length - 1
+  if (nextIndex < 0) return
+  event.preventDefault()
+  const nextTab = customizationTabs[nextIndex]!
+  activeTab.value = nextTab
+  void nextTick(() => document.getElementById(`${customizationTabPrefix}-tab-${nextTab}`)?.focus())
+}
 </script>
 
 <template>
@@ -515,20 +532,28 @@ function chooseImportSource(sourceKind: SkillImportSourceKind) {
           :aria-label="t('自定义模块')"
         >
           <UiButton
+            :id="`${customizationTabPrefix}-tab-skills`"
             class="customization-tab"
             :class="{ active: activeTab === 'skills' }"
             role="tab"
             :aria-selected="activeTab === 'skills'"
+            :aria-controls="`${customizationTabPrefix}-panel-skills`"
+            :tabindex="activeTab === 'skills' ? 0 : -1"
             type="button"
             @click="activeTab = 'skills'"
+            @keydown="handleCustomizationTabKeydown($event, 0)"
           >{{ t('技能') }}</UiButton>
           <UiButton
+            :id="`${customizationTabPrefix}-tab-mcp`"
             class="customization-tab"
             :class="{ active: activeTab === 'mcp' }"
             role="tab"
             :aria-selected="activeTab === 'mcp'"
+            :aria-controls="`${customizationTabPrefix}-panel-mcp`"
+            :tabindex="activeTab === 'mcp' ? 0 : -1"
             type="button"
             @click="activeTab = 'mcp'"
+            @keydown="handleCustomizationTabKeydown($event, 1)"
           >MCP</UiButton>
         </div>
       </div>
@@ -585,6 +610,9 @@ function chooseImportSource(sourceKind: SkillImportSourceKind) {
     </header>
 
     <section
+      :id="!hasContext ? `${customizationTabPrefix}-panel-${activeTab}` : undefined"
+      :role="!hasContext ? 'tabpanel' : undefined"
+      :aria-labelledby="!hasContext ? `${customizationTabPrefix}-tab-${activeTab}` : undefined"
       class="management-content skills-content"
       :class="{ 'mcp-content': activeTab === 'mcp' && !hasContext }"
     >
@@ -1078,7 +1106,7 @@ function chooseImportSource(sourceKind: SkillImportSourceKind) {
 <style scoped>
 .customization-tabs { display: inline-flex; flex: none; margin-left: 8px; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-2); }
 .customization-tab { min-height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-tertiary); cursor: pointer; font-size: var(--font-size-body-sm); }
-.customization-tab:hover { background: transparent; color: var(--color-text-primary); }
+.customization-tab:hover, .customization-tab:focus-visible { background: transparent; color: var(--color-text-primary); }
 .customization-tab.active { background: var(--color-bg-active); color: var(--color-text-primary); }
 .skills-content.mcp-content { overflow: hidden; padding-bottom: 24px; }
 .customization-mcp-surface { display: flex; flex-direction: column; width: min(100%, var(--management-content-width)); height: 100%; min-height: 0; margin: 0 auto; }

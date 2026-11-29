@@ -15,6 +15,7 @@ const props = defineProps<{
   sidebarCollapsed: boolean
   detailLevel?: 'summary' | 'normal' | 'verbose'
   loading?: boolean
+  error?: string | null
 }>()
 
 defineEmits<{
@@ -27,6 +28,7 @@ defineEmits<{
   edit: [template: TaskTemplate]
   duplicate: [template: TaskTemplate]
   delete: [template: TaskTemplate]
+  retry: []
 }>()
 
 const search = ref('')
@@ -110,6 +112,11 @@ function linkedScheduleCount(templateId: string) {
         :aria-label="t('正在读取任务模板…')"
       >
         <span v-for="index in 4" :key="index" class="loading-skeleton-row"></span>
+      </div>
+
+      <div v-else-if="error && templates.length === 0" class="management-error-state" role="alert">
+        <p>{{ error }}</p>
+        <UiButton variant="secondary" size="sm" type="button" @click="$emit('retry')">{{ t('重试') }}</UiButton>
       </div>
 
       <template v-else>

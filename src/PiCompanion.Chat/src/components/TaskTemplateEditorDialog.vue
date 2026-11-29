@@ -18,6 +18,8 @@ const props = defineProps<{
   workspaces: WorkspaceHistoryEntry[]
   modelOptions: ModelOption[]
   currentModel: string
+  pending?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
@@ -63,7 +65,7 @@ function toTargetValue(template: TaskTemplate | null) {
 }
 
 function save() {
-  if (!canSave.value) return
+  if (!canSave.value || props.pending) return
   let targetKind: TaskTemplateTargetKind = 'CurrentContext'
   let workspaceId: string | null = null
   if (target.value === 'GeneralChat') targetKind = 'GeneralChat'
@@ -95,12 +97,14 @@ function save() {
     :title="t(template ? '编辑任务模板' : '新建任务模板')"
     overlay-class="dialog-backdrop"
     content-class="task-template-editor"
-    @close="$emit('cancel')"
+    :close-on-backdrop="!pending"
+    :close-on-escape="!pending"
+    @close="!pending && $emit('cancel')"
   >
     <form @submit.prevent="save">
       <header class="task-template-dialog-header">
         <h2>{{ t(template ? '编辑任务模板' : '新建任务模板') }}</h2>
-        <UiButton type="button" :aria-label="t('关闭')" @click="$emit('cancel')">×</UiButton>
+        <UiButton type="button" :disabled="pending" :aria-label="t('关闭')" @click="$emit('cancel')">×</UiButton>
       </header>
 
       <div class="task-template-editor-body">
@@ -154,9 +158,13 @@ function save() {
         </div>
       </div>
 
+      <p v-if="error" class="dialog-inline-error" role="alert">{{ error }}</p>
+
       <footer class="dialog-actions">
-        <UiButton type="button" @click="$emit('cancel')">{{ t('取消') }}</UiButton>
-        <UiButton class="primary" type="submit" :disabled="!canSave">{{ t('保存') }}</UiButton>
+        <UiButton type="button" :disabled="pending" @click="$emit('cancel')">{{ t('取消') }}</UiButton>
+        <UiButton class="primary" type="submit" :disabled="!canSave || pending" :loading="pending">
+          {{ t(pending ? '保存中…' : '保存') }}
+        </UiButton>
       </footer>
     </form>
   </UiDialog>

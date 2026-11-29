@@ -60,19 +60,19 @@ describe('TaskManagementView workspaces', () => {
     expect(wrapper.get('.management-workspace-trust').classes()).toContain('trust-undecided')
     expect(wrapper.get('.management-workspace-new-task svg').element.tagName.toLowerCase()).toBe('svg')
 
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     await wrapper.findAll('.management-workspace-menu button')[0]!.trigger('click')
     expect(wrapper.emitted('manageWorkspaceSkills')).toEqual([[emptyWorkspace.id]])
 
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     await wrapper.findAll('.management-workspace-menu button')[1]!.trigger('click')
     expect(wrapper.emitted('manageWorkspaceTrust')).toEqual([[emptyWorkspace.id]])
 
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     await wrapper.findAll('.management-workspace-menu button')[2]!.trigger('click')
     expect(wrapper.emitted('editWorkspace')).toEqual([[emptyWorkspace.id]])
 
-    await wrapper.get('.management-workspace-more summary').trigger('click')
+    await wrapper.get('.management-workspace-more-trigger').trigger('click')
     await wrapper.findAll('.management-workspace-menu button')[3]!.trigger('click')
     expect(wrapper.emitted('hideWorkspace')).toEqual([[emptyWorkspace.id]])
 

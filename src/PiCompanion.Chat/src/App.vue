@@ -408,16 +408,24 @@ const {
   taskContextMenu,
   renameTaskTarget,
   renameTitle,
+  renamePending,
+  renameError,
   confirmAction,
+  confirmPending,
+  confirmError,
   confirmDialogTitle,
   confirmDialogDescription,
   openTaskContextMenu,
   closeTaskContextMenu,
   showMainView,
   openRenameTask,
+  dismissRenameTask,
   submitRenameTask,
   requestTaskAction,
+  dismissConfirmation,
   confirmTaskManagementAction,
+  settlePendingTaskMutation,
+  failPendingTaskMutation,
   restoreTask,
   selectTask,
 } = useTaskManagement()
@@ -465,6 +473,12 @@ let executionDefaultsTimer = 0
 let bridgeErrorTimer = 0
 let composerReloadPending = false
 const directChatSelected = ref(false)
+const templateSavePending = ref(false)
+const templateSaveError = ref('')
+const templatesLoadError = ref<string | null>(null)
+const scheduledTaskSavePending = ref(false)
+const scheduledTaskSaveError = ref('')
+const scheduledTasksLoadError = ref<string | null>(null)
 const isGeneralChat = computed(() => store.currentTask
   ? store.currentTask.scopeKind === 'GeneralChat'
   : directChatSelected.value)
@@ -918,7 +932,9 @@ function duplicateTaskTemplate(template: TaskTemplate) {
 }
 
 function saveTaskTemplate(template: TaskTemplate) {
-  postBridgeMessage('SaveTaskTemplate', {
+  if (templateSavePending.value) return
+  templateSaveError.value = ''
+  const posted = postBridgeMessage('SaveTaskTemplate', {
     id: template.id || null,
     name: template.name,
     prompt: template.prompt,
@@ -929,10 +945,16 @@ function saveTaskTemplate(template: TaskTemplate) {
     permissionMode: template.permissionMode,
     isPinned: template.isPinned,
   })
-  editingTaskTemplate.value = undefined
+  if (!posted) {
+    editingTaskTemplate.value = undefined
+    return
+  }
+  templateSavePending.value = true
 }
 
 function cancelTaskTemplateEditing() {
+  if (templateSavePending.value) return
+  templateSaveError.value = ''
   editingTaskTemplate.value = undefined
 }
 
@@ -952,16 +974,27 @@ function confirmDeleteTaskTemplate() {
 }
 
 function createScheduledTask() {
+  scheduledTaskSaveError.value = ''
   editingScheduledTask.value = null
 }
 
 function editScheduledTask(scheduledTask: ScheduledTask) {
+  scheduledTaskSaveError.value = ''
   editingScheduledTask.value = scheduledTask
 }
 
+function cancelScheduledTaskEditing() {
+  if (scheduledTaskSavePending.value) return
+  scheduledTaskSaveError.value = ''
+  editingScheduledTask.value = undefined
+}
+
 function saveScheduledTask(scheduledTask: ScheduledTask) {
+  const fromDialog = editingScheduledTask.value !== undefined
+  if (fromDialog && scheduledTaskSavePending.value) return
   if (scheduledTask.id) setScheduledTaskPending(scheduledTask.id, 'save')
-  postBridgeMessage('SaveScheduledTask', {
+  scheduledTaskSaveError.value = ''
+  const posted = postBridgeMessage('SaveScheduledTask', {
     id: scheduledTask.id || null,
     name: scheduledTask.name,
     isEnabled: scheduledTask.isEnabled,
@@ -977,7 +1010,18 @@ function saveScheduledTask(scheduledTask: ScheduledTask) {
     daysOfWeek: scheduledTask.daysOfWeek,
     timeZoneId: scheduledTask.timeZoneId,
   })
-  editingScheduledTask.value = undefined
+  if (!fromDialog) return
+  if (!posted) {
+    editingScheduledTask.value = undefined
+    return
+  }
+  scheduledTaskSavePending.value = true
+}
+
+function retryCollectionsLoad() {
+  templatesLoadError.value = null
+  scheduledTasksLoadError.value = null
+  postBridgeMessage('BridgeReady')
 }
 
 function toggleScheduledTask(scheduledTask: ScheduledTask, enabled: boolean) {
@@ -1200,8 +1244,8 @@ function handleGlobalKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && settingsOpen.value) return
 
   if (event.key === 'Escape' && (renameTaskTarget.value || confirmAction.value)) {
-    renameTaskTarget.value = null
-    confirmAction.value = null
+    dismissRenameTask()
+    dismissConfirmation()
     return
   }
 
@@ -1560,6 +1604,8 @@ function consumeBridgeMessage(message: BridgeEnvelope) {
     if (taskId && store.currentTask?.id !== taskId) postBridgeMessage('SelectTask', { taskId })
     return
   } else if (message.type === 'InitializeSnapshot') {
+    templatesLoadError.value = null
+    scheduledTasksLoadError.value = null
     const snapshot = message.payload as { settings?: SettingsSnapshot; historyHasMore?: boolean }
     if (snapshot.settings) {
       appearancePreview.value = null
@@ -1760,6 +1806,7 @@ function consumeBridgeMessage(message: BridgeEnvelope) {
     }
     return
   } else if (message.type === 'TaskCollectionsUpdated') {
+    settlePendingTaskMutation()
     const collections = message.payload as { historyHasMore?: boolean }
     historyHasMore.value = collections.historyHasMore ?? false
     historyLoading.value = false
@@ -1768,10 +1815,41 @@ function consumeBridgeMessage(message: BridgeEnvelope) {
     if (historyHasMore.value && sidebarNeedsFullHistory()) {
       loadTaskHistory(true)
     }
+  } else if (message.type === 'TaskUpdated') {
+    settlePendingTaskMutation()
+  } else if (message.type === 'TaskTemplatesUpdated') {
+    templatesLoadError.value = null
+    if (templateSavePending.value) {
+      templateSavePending.value = false
+      templateSaveError.value = ''
+      editingTaskTemplate.value = undefined
+    }
   } else if (message.type === 'ScheduledTasksUpdated') {
     clearScheduledTaskPending()
+    scheduledTasksLoadError.value = null
+    if (scheduledTaskSavePending.value) {
+      scheduledTaskSavePending.value = false
+      scheduledTaskSaveError.value = ''
+      editingScheduledTask.value = undefined
+    }
   } else if (message.type === 'BridgeError') {
+    const errorMessage = (message.payload as { message?: string }).message ?? t('操作失败，请重试。')
     clearScheduledTaskPending()
+    failPendingTaskMutation(errorMessage)
+    if (templateSavePending.value) {
+      templateSavePending.value = false
+      templateSaveError.value = errorMessage
+    }
+    if (scheduledTaskSavePending.value) {
+      scheduledTaskSavePending.value = false
+      scheduledTaskSaveError.value = errorMessage
+    }
+    if (!store.connected && mainView.value === 'templates') {
+      templatesLoadError.value = errorMessage
+    }
+    if (!store.connected && mainView.value === 'scheduled') {
+      scheduledTasksLoadError.value = errorMessage
+    }
     if (historyLoading.value) {
       historyLoading.value = false
       taskHistoryLoadAllPending = false
@@ -2981,7 +3059,8 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :workspaces="store.workspaces"
       :sidebar-collapsed="sidebarCollapsed"
       :detail-level="viewMode"
-      :loading="!store.connected"
+      :loading="!store.connected && !templatesLoadError"
+      :error="templatesLoadError"
       @toggle-sidebar="sidebarCollapsed = !sidebarCollapsed"
       @toggle-monitor="postBridgeMessage('ToggleMonitor')"
       @set-detail="setConversationDetailLevel"
@@ -2991,6 +3070,7 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       @edit="editTaskTemplate"
       @duplicate="duplicateTaskTemplate"
       @delete="requestDeleteTaskTemplate"
+      @retry="retryCollectionsLoad"
     />
 
     <ScheduledTasksView
@@ -3001,7 +3081,8 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :sidebar-collapsed="sidebarCollapsed"
       :detail-level="viewMode"
       :pending-action="scheduledTaskPending"
-      :loading="!store.connected"
+      :loading="!store.connected && !scheduledTasksLoadError"
+      :error="scheduledTasksLoadError"
       @toggle-sidebar="sidebarCollapsed = !sidebarCollapsed"
       @toggle-monitor="postBridgeMessage('ToggleMonitor')"
       @set-detail="setConversationDetailLevel"
@@ -3012,6 +3093,7 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       @run-now="runScheduledTaskNow"
       @delete="requestDeleteScheduledTask"
       @open-task="openScheduledTaskRun"
+      @retry="retryCollectionsLoad"
     />
 
     <WorkspaceInspector
@@ -3092,6 +3174,8 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :workspaces="store.workspaces"
       :model-options="modelOptions"
       :current-model="selectedModel"
+      :pending="templateSavePending"
+      :error="templateSaveError"
       @save="saveTaskTemplate"
       @cancel="cancelTaskTemplateEditing"
     />
@@ -3102,8 +3186,10 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :templates="allTaskTemplates"
       :workspaces="store.workspaces"
       :model-options="modelOptions"
+      :pending="scheduledTaskSavePending"
+      :error="scheduledTaskSaveError"
       @save="saveScheduledTask"
-      @cancel="editingScheduledTask = undefined"
+      @cancel="cancelScheduledTaskEditing"
     />
 
     <UiDialog
@@ -3274,15 +3360,20 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       v-model:rename-title="renameTitle"
       :context-menu="taskContextMenu"
       :rename-target="renameTaskTarget"
+      :rename-pending="renamePending"
+      :rename-error="renameError"
       :confirmation="confirmAction"
+      :confirm-pending="confirmPending"
+      :confirm-error="confirmError"
       :confirm-title="confirmDialogTitle"
       :confirm-description="confirmDialogDescription"
+      @close-context-menu="closeTaskContextMenu"
       @open-rename="openRenameTask"
       @request-action="requestTaskAction"
       @restore-task="restoreTask"
-      @dismiss-rename="renameTaskTarget = null"
+      @dismiss-rename="dismissRenameTask"
       @submit-rename="submitRenameTask"
-      @dismiss-confirmation="confirmAction = null"
+      @dismiss-confirmation="dismissConfirmation"
       @confirm-action="confirmTaskManagementAction"
     />
     </div>

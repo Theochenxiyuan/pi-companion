@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { BaseTree } from '@he-tree/vue'
 import '@he-tree/vue/style/default.css'
-import { UiButton, UiDialog, UiInput, UiMenu, UiMenuItem } from '@/components/ui'
+import { UiButton, UiDialog, UiFloatingMenu, UiInput, UiMenu, UiMenuItem } from '@/components/ui'
+import { isImeComposing } from '@/utils/keyboard'
 import WorkspaceGitPanel from '@/components/WorkspaceGitPanel.vue'
 import ContextSessionPanel from '@/components/ContextSessionPanel.vue'
 import type {
@@ -105,7 +106,11 @@ const loadingRoot = ref(false)
 const searching = ref(false)
 const error = ref<string | null>(null)
 const searchTruncated = ref(false)
-const contextMenu = ref<{ x: number; y: number; entry: WorkspaceFileEntry } | null>(null)
+const contextMenu = ref<{ x: number; y: number; entry: WorkspaceFileEntry; returnFocusTo?: HTMLElement | null } | null>(null)
+const inspectorTabPrefix = useId()
+const inspectorTabs = ['git', 'files', 'context'] as const
+const fileTreeRegion = ref<HTMLElement | null>(null)
+const focusedTreePath = ref<string | null>(null)
 let requestSequence = 0
 let searchTimer = 0
 
@@ -347,13 +352,105 @@ function isDirectoryLoading(relativePath: string) {
   return [...pendingDirectories.values()].includes(relativePath)
 }
 
-function openContextMenu(event: MouseEvent, entry: WorkspaceFileEntry) {
+function openContextMenu(event: MouseEvent | KeyboardEvent, entry: WorkspaceFileEntry) {
   const width = 190
   const height = 42
+  const targetElement = (event.currentTarget as HTMLElement | null) ?? (event.target as HTMLElement | null)
+  const isPointer = 'clientX' in event && (event.clientX > 0 || event.clientY > 0)
+  const anchorRect = !isPointer ? targetElement?.getBoundingClientRect() : null
+  const rawX = isPointer
+    ? event.clientX
+    : anchorRect ? anchorRect.left + Math.min(24, anchorRect.width / 2) : 8
+  const rawY = isPointer
+    ? event.clientY
+    : anchorRect ? anchorRect.bottom + 4 : 8
   contextMenu.value = {
-    x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
-    y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)),
+    x: Math.max(8, Math.min(rawX, window.innerWidth - width - 8)),
+    y: Math.max(8, Math.min(rawY, window.innerHeight - height - 8)),
     entry,
+    returnFocusTo: targetElement,
+  }
+}
+
+function handleInspectorTabKeydown(event: KeyboardEvent, index: number) {
+  if (isImeComposing(event)) return
+  let nextIndex = -1
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % inspectorTabs.length
+  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + inspectorTabs.length) % inspectorTabs.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = inspectorTabs.length - 1
+  if (nextIndex < 0) return
+  event.preventDefault()
+  const nextTab = inspectorTabs[nextIndex]!
+  emit('selectTab', nextTab)
+  void nextTick(() => document.getElementById(`${inspectorTabPrefix}-tab-${nextTab}`)?.focus())
+}
+
+function treeLevel(node: WorkspaceTreeNode) {
+  if (isSearchMode.value) return 1
+  return Math.max(1, node.relativePath.split(/[\\/]/).filter(Boolean).length)
+}
+
+function isFocusedTreeNode(node: WorkspaceTreeNode) {
+  if (focusedTreePath.value) {
+    return focusedTreePath.value === node.relativePath
+  }
+  return displayedNodes.value[0]?.relativePath === node.relativePath
+}
+
+function focusTreeRowByElement(row: HTMLElement | undefined) {
+  if (!row) return
+  const path = row.dataset.treePath
+  if (path) focusedTreePath.value = path
+  row.focus()
+}
+
+function handleTreeRowKeydown(event: KeyboardEvent, node: WorkspaceTreeNode, stat: TreeNodeStat) {
+  if (isImeComposing(event)) return
+  if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    event.preventDefault()
+    event.stopPropagation()
+    openContextMenu(event, node)
+    return
+  }
+
+  const rows = Array.from(fileTreeRegion.value?.querySelectorAll<HTMLElement>('.file-tree-row[role="treeitem"]') ?? [])
+  const currentIndex = rows.findIndex(row => row.dataset.treePath === node.relativePath)
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (currentIndex >= 0 && currentIndex < rows.length - 1) focusTreeRowByElement(rows[currentIndex + 1])
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (currentIndex > 0) focusTreeRowByElement(rows[currentIndex - 1])
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    focusTreeRowByElement(rows[0])
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    focusTreeRowByElement(rows[rows.length - 1])
+  } else if (event.key === 'ArrowRight') {
+    if (node.isDirectory && node.hasChildren && !node.isReparsePoint) {
+      event.preventDefault()
+      if (!stat.open) toggleDirectory(node, stat)
+      else if (currentIndex >= 0 && currentIndex < rows.length - 1) focusTreeRowByElement(rows[currentIndex + 1])
+    }
+  } else if (event.key === 'ArrowLeft') {
+    if (node.isDirectory && node.hasChildren && !node.isReparsePoint && stat.open) {
+      event.preventDefault()
+      toggleDirectory(node, stat)
+    } else {
+      const normalized = node.relativePath.replace(/\\/g, '/')
+      const slash = normalized.lastIndexOf('/')
+      if (slash > 0) {
+        const parentPath = normalized.slice(0, slash)
+        const parentRow = rows.find(row => row.dataset.treePath?.replace(/\\/g, '/') === parentPath)
+        if (parentRow) {
+          event.preventDefault()
+          focusTreeRowByElement(parentRow)
+        }
+      }
+    }
   }
 }
 
@@ -499,10 +596,40 @@ const InspectorContainer = defineComponent({
   <InspectorContainer :drawer="Boolean(drawer)" :width="width" @close="emit('close')">
   <aside class="workspace-inspector" :class="{ 'is-drawer': drawer }" :aria-label="t('工作区侧栏')">
     <header class="inspector-header">
-      <div class="inspector-tabs">
-        <UiButton type="button" :class="{ active: activeTab === 'git' }" :aria-current="activeTab === 'git' ? 'page' : undefined" @click="emit('selectTab', 'git')">Git</UiButton>
-        <UiButton type="button" :class="{ active: activeTab === 'files' }" :aria-current="activeTab === 'files' ? 'page' : undefined" @click="emit('selectTab', 'files')">{{ t('文件') }}</UiButton>
-        <UiButton type="button" :class="{ active: activeTab === 'context' }" :aria-current="activeTab === 'context' ? 'page' : undefined" @click="emit('selectTab', 'context')">{{ t('上下文') }}</UiButton>
+      <div class="inspector-tabs" role="tablist" :aria-label="t('工作区侧栏')">
+        <UiButton
+          :id="`${inspectorTabPrefix}-tab-git`"
+          type="button"
+          role="tab"
+          :class="{ active: activeTab === 'git' }"
+          :aria-selected="activeTab === 'git'"
+          :aria-controls="`${inspectorTabPrefix}-panel-git`"
+          :tabindex="activeTab === 'git' ? 0 : -1"
+          @click="emit('selectTab', 'git')"
+          @keydown="handleInspectorTabKeydown($event, 0)"
+        >Git</UiButton>
+        <UiButton
+          :id="`${inspectorTabPrefix}-tab-files`"
+          type="button"
+          role="tab"
+          :class="{ active: activeTab === 'files' }"
+          :aria-selected="activeTab === 'files'"
+          :aria-controls="`${inspectorTabPrefix}-panel-files`"
+          :tabindex="activeTab === 'files' ? 0 : -1"
+          @click="emit('selectTab', 'files')"
+          @keydown="handleInspectorTabKeydown($event, 1)"
+        >{{ t('文件') }}</UiButton>
+        <UiButton
+          :id="`${inspectorTabPrefix}-tab-context`"
+          type="button"
+          role="tab"
+          :class="{ active: activeTab === 'context' }"
+          :aria-selected="activeTab === 'context'"
+          :aria-controls="`${inspectorTabPrefix}-panel-context`"
+          :tabindex="activeTab === 'context' ? 0 : -1"
+          @click="emit('selectTab', 'context')"
+          @keydown="handleInspectorTabKeydown($event, 2)"
+        >{{ t('上下文') }}</UiButton>
       </div>
       <UiButton
         v-if="drawer"
@@ -518,6 +645,9 @@ const InspectorContainer = defineComponent({
 
     <WorkspaceGitPanel
       v-if="activeTab === 'git'"
+      :id="`${inspectorTabPrefix}-panel-git`"
+      role="tabpanel"
+      :aria-labelledby="`${inspectorTabPrefix}-tab-git`"
       :working-directory="workingDirectory"
       :update="gitUpdate"
       :history-update="gitHistoryUpdate ?? null"
@@ -541,11 +671,17 @@ const InspectorContainer = defineComponent({
       @abort-operation="emit('abortGitOperation')"
     />
 
-    <section v-else-if="activeTab === 'files'" class="file-panel">
+    <section
+      v-else-if="activeTab === 'files'"
+      :id="`${inspectorTabPrefix}-panel-files`"
+      role="tabpanel"
+      :aria-labelledby="`${inspectorTabPrefix}-tab-files`"
+      class="file-panel"
+    >
       <div class="file-toolbar">
         <label class="file-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" /><path d="m12.2 12.2 4 4" /></svg>
-          <UiInput v-model="query" type="search" :placeholder="t('搜索文件…')" :disabled="!hasWorkspace" />
+          <UiInput v-model="query" type="search" :aria-label="t('搜索文件')" :placeholder="t('搜索文件…')" :disabled="!hasWorkspace" />
         </label>
         <UiMenu
           v-model="searchOptionsOpen"
@@ -591,11 +727,12 @@ const InspectorContainer = defineComponent({
         </UiButton>
       </div>
 
-      <div class="file-tree-region" :aria-busy="loadingRoot || searching">
+      <div ref="fileTreeRegion" class="file-tree-region" :aria-busy="loadingRoot || searching">
         <BaseTree
           v-if="displayedNodes.length"
           v-model="displayedNodes"
           class="workspace-file-tree"
+          role="tree"
           virtualization
           :virtualization-prerender-count="30"
           :default-open="false"
@@ -607,15 +744,21 @@ const InspectorContainer = defineComponent({
           <template #default="{ node, stat }">
             <UiButton
               type="button"
+              role="treeitem"
               class="file-tree-row"
+              :data-tree-path="node.relativePath"
+              :aria-level="treeLevel(node)"
+              :tabindex="isFocusedTreeNode(node) ? 0 : -1"
               :class="[
                 { directory: node.isDirectory, loading: isDirectoryLoading(node.relativePath), ignored: node.isIgnored },
                 gitDecoration(node) ? `git-${gitDecoration(node)?.tone}` : '',
               ]"
               :title="fileTreeRowTitle(node)"
               :aria-expanded="node.isDirectory && node.hasChildren && !node.isReparsePoint ? stat.open : undefined"
-              @click="toggleDirectory(node, stat)"
+              @focus="focusedTreePath = node.relativePath"
+              @click="focusedTreePath = node.relativePath; toggleDirectory(node, stat)"
               @contextmenu.prevent.stop="openContextMenu($event, node)"
+              @keydown="handleTreeRowKeydown($event, node, stat)"
             >
               <span class="tree-chevron" :class="{ open: stat.open, hidden: !node.hasChildren || node.isReparsePoint }">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
@@ -664,6 +807,9 @@ const InspectorContainer = defineComponent({
 
     <ContextSessionPanel
       v-else
+      :id="`${inspectorTabPrefix}-panel-context`"
+      role="tabpanel"
+      :aria-labelledby="`${inspectorTabPrefix}-tab-context`"
       :task-id="taskId"
       :task-title="taskTitle"
       :selected-model="selectedModel"
@@ -691,20 +837,20 @@ const InspectorContainer = defineComponent({
       @keydown.right.prevent="emit('setWidth', width - 12)"
     ></div>
 
-    <Teleport to="body">
-      <div
-        v-if="contextMenu"
-        class="workspace-file-context-menu"
-        role="menu"
-        :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }"
-        @click.stop
-      >
-        <UiButton type="button" role="menuitem" @click="revealContextEntry">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h6l1.5 2h7.5v8.5h-15z" /></svg>
-          {{ t('在资源管理器中显示') }}
-        </UiButton>
-      </div>
-    </Teleport>
+    <UiFloatingMenu
+      :open="Boolean(contextMenu)"
+      :x="contextMenu?.x ?? 0"
+      :y="contextMenu?.y ?? 0"
+      content-class="workspace-file-context-menu"
+      :aria-label="t('文件操作')"
+      :return-focus-to="contextMenu?.returnFocusTo ?? null"
+      @close="closeContextMenu"
+    >
+      <UiMenuItem @select="revealContextEntry">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h6l1.5 2h7.5v8.5h-15z" /></svg>
+        {{ t('在资源管理器中显示') }}
+      </UiMenuItem>
+    </UiFloatingMenu>
   </aside>
   </InspectorContainer>
 </template>
