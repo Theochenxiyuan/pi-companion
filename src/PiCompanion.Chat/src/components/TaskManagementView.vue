@@ -85,7 +85,7 @@ const workspaceColumnCount = ref(1)
 let workspaceResizeObserver: ResizeObserver | null = null
 
 const visibleTasks = computed(() => {
-  const query = search.value.trim().toLocaleLowerCase('zh-CN')
+  const query = search.value.trim().toLocaleLowerCase(locale.value)
   return props.tasks.filter((task) => {
     if (query && ![
       task.title,
@@ -94,7 +94,7 @@ const visibleTasks = computed(() => {
       task.scopeKind === 'GeneralChat' ? t('直接对话') : '',
       workspaceForTask(task)?.name ?? '',
     ]
-      .some((value) => value.toLocaleLowerCase('zh-CN').includes(query))) return false
+      .some((value) => value.toLocaleLowerCase(locale.value).includes(query))) return false
     if (status.value === 'all') return true
     if (status.value === 'active') return activeTaskStatuses.includes(task.status)
     if (status.value === 'completed') return task.status === 'Completed'
@@ -105,7 +105,7 @@ const visibleTasks = computed(() => {
 
 const workspaceGroups = computed<WorkspaceGroup[]>(() => {
   const groups = new Map<string, WorkspaceGroup>()
-  const query = search.value.trim().toLocaleLowerCase('zh-CN')
+  const query = search.value.trim().toLocaleLowerCase(locale.value)
   for (const workspace of props.workspaces) {
     const path = normalizedWorkspacePath(workspace.workingDirectory)
     const key = path.toLocaleLowerCase('en-US')
@@ -120,7 +120,7 @@ const workspaceGroups = computed<WorkspaceGroup[]>(() => {
       taskCount: workspace.taskCount,
       hasActiveTask: workspace.hasActiveTask,
       matchesSearch: !query || [workspace.name, path]
-        .some(value => value.toLocaleLowerCase('zh-CN').includes(query)),
+        .some(value => value.toLocaleLowerCase(locale.value).includes(query)),
       generalChat: false,
       iconKey: workspace.iconKey ?? 'folder',
       colorKey: workspace.colorKey ?? 'blue',

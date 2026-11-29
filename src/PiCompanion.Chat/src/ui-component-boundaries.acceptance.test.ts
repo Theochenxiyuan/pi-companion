@@ -112,4 +112,46 @@ describe('UI component boundaries', () => {
 
     expect(violations).toEqual([])
   })
+
+  it('enforces Stage 4 semantic colors, z-index tokens, theme shadows, high contrast, and motion/cursor polish', () => {
+    const styleTargets = [
+      ...vueFiles(sourceRoot),
+      resolve(sourceRoot, 'styles.css'),
+      resolve(sourceRoot, 'ui-components.css'),
+    ]
+    const rawToneViolations = styleTargets.flatMap(path => {
+      const matches = readFileSync(path, 'utf8').match(/--color-tone-\d+/gu)
+      return matches ? [`${relative(sourceRoot, path)}: ${matches.length}`] : []
+    })
+    const hardcodedZViolations = styleTargets.flatMap(path => {
+      const matches = [...readFileSync(path, 'utf8').matchAll(/z-index:\s*([^;}\n]+)/gu)]
+        .map(match => match[1]!.trim())
+        .filter(value => !/^(?:var\(--z-index-|[012]\b|auto)/u.test(value))
+      return matches.length ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
+    })
+    const overlayShadowViolations = styleTargets.flatMap(path => {
+      const matches = readFileSync(path, 'utf8').match(/box-shadow:\s*[^;}\n]*--color-overlay[^;}\n]*/gu)
+      return matches ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
+    })
+    const filterViolations = styleTargets.flatMap(path => {
+      const matches = readFileSync(path, 'utf8').match(/(?<!backdrop-)filter:\s*[^;}\n]+/gu)
+      return matches ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
+    })
+    const notAllowedCursorViolations = styleTargets.filter(path =>
+      /cursor:\s*not-allowed/u.test(readFileSync(path, 'utf8')))
+    const styles = readFileSync(resolve(sourceRoot, 'styles.css'), 'utf8')
+    const uiStyles = readFileSync(resolve(sourceRoot, 'ui-components.css'), 'utf8')
+
+    expect(rawToneViolations).toEqual([])
+    expect(hardcodedZViolations).toEqual([])
+    expect(overlayShadowViolations).toEqual([])
+    expect(filterViolations).toEqual([])
+    expect(notAllowedCursorViolations).toEqual([])
+    expect(styles).toContain('line-height: var(--line-height-body);')
+    expect(styles).toContain('::selection')
+    expect(styles).toContain('@media (forced-colors: active)')
+    expect(uiStyles).toContain('@media (forced-colors: active)')
+    expect(uiStyles).toContain('var(--motion-duration-spin)')
+    expect(styles).toContain('var(--motion-duration-pulse)')
+  })
 })

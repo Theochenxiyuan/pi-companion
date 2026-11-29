@@ -259,7 +259,7 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
           </template>
           <template v-else>
             <ul class="mcp-import-list"><li v-for="(config, serverName) in importPreview" :key="serverName"><strong>{{ serverName }}</strong><span>{{ config.url || config.command }}</span></li></ul>
-            <div class="mcp-actions"><UiButton variant="ghost" :disabled="!!pending" @click="importPreview = null">{{ t('返回') }}</UiButton><UiButton variant="primary" :disabled="!canChange" @click="request('import', { servers: importPreview, check: true })">{{ t('导入') }} {{ Object.keys(importPreview).length }}</UiButton></div>
+            <div class="mcp-actions"><UiButton variant="ghost" :disabled="!!pending" @click="importPreview = null">{{ t('返回') }}</UiButton><UiButton variant="primary" :disabled="!canChange" @click="request('import', { servers: importPreview, check: true })">{{ Object.keys(importPreview).length === 1 ? t('导入 1 个服务') : t('导入 {count} 个服务', { count: Object.keys(importPreview).length }) }}</UiButton></div>
           </template>
         </section>
 
@@ -328,14 +328,14 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 
 <style scoped>
 .mcp-settings { display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0; min-width: 0; }
-.mcp-settings :deep(.ui-button) { justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 7px; font-size: var(--font-size-body-sm); line-height: 1.4; }
-.mcp-settings :deep(.ui-input), .mcp-settings :deep(.ui-textarea) { box-sizing: border-box; width: 100%; min-height: 34px; padding: 7px 10px; border: 1px solid var(--color-border-default); border-radius: 7px; background: var(--color-bg-surface); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-body-sm); line-height: 1.5; }
-.mcp-settings :deep(.ui-input:focus-visible), .mcp-settings :deep(.ui-textarea:focus-visible) { border-color: var(--color-tone-9); }
+.mcp-settings :deep(.ui-button) { justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 7px; font-size: var(--font-size-body-sm); line-height: var(--line-height-control); }
+.mcp-settings :deep(.ui-input), .mcp-settings :deep(.ui-textarea) { box-sizing: border-box; width: 100%; min-height: 34px; padding: 7px 10px; border: 1px solid var(--color-border-default); border-radius: 7px; background: var(--color-bg-surface); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-body-sm); line-height: var(--line-height-body); }
+.mcp-settings :deep(.ui-input:focus-visible), .mcp-settings :deep(.ui-textarea:focus-visible) { border-color: var(--color-border-strong); }
 .mcp-settings :deep(.ui-input::placeholder), .mcp-settings :deep(.ui-textarea::placeholder) { color: var(--color-text-tertiary); }
 .mcp-settings :deep(.ui-textarea) { min-height: 0; resize: vertical; }
 
 .mcp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mcp-segments { display: inline-flex; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-2); }
+.mcp-segments { display: inline-flex; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-bg-subtle); }
 .mcp-settings :deep(.mcp-segment) { min-height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-tertiary); font-size: var(--font-size-body-sm); }
 .mcp-settings :deep(.mcp-segment:hover:not(:disabled)) { background: transparent; color: var(--color-text-primary); }
 .mcp-settings :deep(.mcp-segment.active) { background: var(--color-bg-active); color: var(--color-text-primary); }
@@ -355,7 +355,7 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 .mcp-server-text { display: grid; min-width: 0; gap: 2px; }
 .mcp-server strong { overflow: hidden; font-size: var(--font-size-body); font-weight: var(--font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .mcp-server small { overflow: hidden; color: var(--color-text-tertiary); font-size: var(--font-size-caption); text-overflow: ellipsis; white-space: nowrap; }
-.mcp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-tone-9); }
+.mcp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-strong); }
 .mcp-dot.connected { background: var(--color-success); box-shadow: 0 0 0 3px var(--color-success-halo); }
 .mcp-dot.failed, .mcp-dot.needs-auth { background: var(--color-danger); }
 
@@ -363,13 +363,13 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 .mcp-detail, .mcp-editor { display: flex; flex-direction: column; gap: 18px; max-width: 680px; min-width: 0; }
 .mcp-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .mcp-detail-title { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.mcp-settings h2 { margin: 0; color: var(--color-text-primary); font-size: var(--font-size-title-md); font-weight: var(--font-weight-semibold); line-height: 1.4; overflow-wrap: anywhere; }
+.mcp-settings h2 { margin: 0; color: var(--color-text-primary); font-size: var(--font-size-title-md); font-weight: var(--font-weight-semibold); line-height: var(--line-height-control); overflow-wrap: anywhere; }
 .mcp-status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px; background: var(--color-bg-hover); color: var(--color-text-secondary); font-size: var(--font-size-caption); white-space: nowrap; }
 .mcp-status > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
 .mcp-status.connected { background: var(--color-success-surface-emphasis); color: var(--color-success-emphasis); }
 .mcp-status.failed, .mcp-status.needs-auth { background: var(--color-danger-surface-emphasis); color: var(--color-danger-text); }
 .mcp-status.disabled, .mcp-status.unchecked { color: var(--color-text-tertiary); }
-.mcp-address { margin: -6px 0 0; color: var(--color-text-tertiary); font-family: var(--font-family-mono); font-size: var(--font-size-caption); line-height: 1.6; overflow-wrap: anywhere; }
+.mcp-address { margin: -6px 0 0; color: var(--color-text-tertiary); font-family: var(--font-family-mono); font-size: var(--font-size-caption); line-height: var(--line-height-reading); overflow-wrap: anywhere; }
 
 .mcp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .mcp-detail-actions { justify-content: flex-start; margin-top: -4px; }
@@ -381,12 +381,12 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 .mcp-section h3 span { padding: 1px 7px; border-radius: 99px; background: var(--color-bg-hover); color: var(--color-text-tertiary); font-size: var(--font-size-micro); font-weight: var(--font-weight-regular); }
 .mcp-tool-list, .mcp-import-list { display: flex; flex-direction: column; gap: 14px; max-height: 360px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .mcp-tool-list strong { display: block; color: var(--color-text-primary); font-family: var(--font-family-mono); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
-.mcp-tool-list p, .mcp-import-list span, .mcp-pre { margin: 4px 0 0; color: var(--color-text-tertiary); font-size: var(--font-size-caption); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mcp-tool-list p, .mcp-import-list span, .mcp-pre { margin: 4px 0 0; color: var(--color-text-tertiary); font-size: var(--font-size-caption); line-height: var(--line-height-reading); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mcp-pre { margin: 0; font-family: var(--font-family-mono); }
 
 .mcp-editor .mcp-field, .mcp-pairs { display: flex; flex-direction: column; gap: 7px; }
 .mcp-label { color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }
-.mcp-kind { display: inline-flex; align-self: flex-start; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-2); }
+.mcp-kind { display: inline-flex; align-self: flex-start; padding: 2px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-bg-subtle); }
 .mcp-settings :deep(.mcp-kind button) { min-height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-tertiary); }
 .mcp-settings :deep(.mcp-kind button:hover) { color: var(--color-text-primary); }
 .mcp-settings :deep(.mcp-kind button.active) { background: var(--color-bg-active); color: var(--color-text-primary); }
@@ -399,7 +399,7 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
 .mcp-editor .mcp-actions { padding-top: 6px; }
 
 .mcp-pending { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }
-.mcp-error { margin: 0; color: var(--color-danger-text); font-size: var(--font-size-body-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.mcp-error { margin: 0; color: var(--color-danger-text); font-size: var(--font-size-body-sm); line-height: var(--line-height-reading); overflow-wrap: anywhere; }
 .mcp-trust { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--color-border-subtle); border-radius: 8px; color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }
 .mcp-login { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .mcp-redirect { display: flex; gap: 8px; margin-top: 10px; }

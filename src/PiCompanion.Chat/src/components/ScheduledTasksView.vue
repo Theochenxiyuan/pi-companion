@@ -141,6 +141,6 @@ function isPending(scheduledTask: ScheduledTask) {
 .scheduled-task-empty h1, .scheduled-task-empty p { margin: 0; }
 .scheduled-task-empty h1 { color: var(--color-text-primary); font-size: var(--font-size-title-md); font-weight: var(--font-weight-semibold); }
 .scheduled-task-empty p { font-size: var(--font-size-body-sm); }
-.scheduled-task-empty > div { display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid var(--color-border-subtle); border-radius: 14px; background: var(--color-tone-2); }
+.scheduled-task-empty > div { display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid var(--color-border-subtle); border-radius: 14px; background: var(--color-bg-subtle); }
 .scheduled-task-empty svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 </style>

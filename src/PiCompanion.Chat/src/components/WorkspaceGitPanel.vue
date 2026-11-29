@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
 function formatCommitDate(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale.value, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -404,7 +404,7 @@ function formatCommitDate(value: string) {
           <svg class="git-branch-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4" r="1.7" /><circle cx="5" cy="15.5" r="1.7" /><circle cx="14.5" cy="7" r="1.7" /><path d="M5 5.7v8.1M6.7 6.5c4.2 0 3.7.5 6.1.5" /></svg>
           <strong>{{ snapshot.branch ?? 'Git' }}</strong>
           <svg class="git-branch-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-          <small v-if="snapshot.isDetached">detached</small>
+          <small v-if="snapshot.isDetached">{{ t('分离头指针') }}</small>
         </UiButton>
         <div v-else class="git-current-branch static">
           <svg class="git-branch-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="4" r="1.7" /><circle cx="5" cy="15.5" r="1.7" /><circle cx="14.5" cy="7" r="1.7" /><path d="M5 5.7v8.1M6.7 6.5c4.2 0 3.7.5 6.1.5" /></svg>

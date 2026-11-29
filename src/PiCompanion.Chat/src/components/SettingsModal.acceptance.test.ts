@@ -666,7 +666,7 @@ describe('stage 7 settings modal', () => {
       /:global\(\.settings-confirm-backdrop\) \{[^}]+\}/u,
     )?.[0]
     expect(confirmationStyle).toContain('position: fixed')
-    expect(confirmationStyle).toContain('z-index: 1500')
+    expect(confirmationStyle).toContain('z-index: var(--z-index-editor)')
     await wrapper.get('.settings-confirm-actions .danger').trigger('click')
     expect(wrapper.emitted('deleteRecycleTask')).toEqual([['deleted-task']])
 

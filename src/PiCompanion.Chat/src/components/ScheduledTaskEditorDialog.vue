@@ -195,17 +195,17 @@ function save() {
 .scheduled-task-editor-body label:not(.ui-switch-field) > span { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 .scheduled-editor-section { display: grid; min-width: 0; gap: 14px; padding-top: 17px; border-top: 1px solid var(--color-border-subtle); }
 .scheduled-editor-section h3 { margin: 0; color: var(--color-text-primary); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-semibold); }
-.scheduled-source-tabs { display: inline-flex; width: fit-content; gap: 2px; padding: 3px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-1); }
+.scheduled-source-tabs { display: inline-flex; width: fit-content; gap: 2px; padding: 3px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-bg-canvas); }
 .scheduled-source-tabs .ui-button:hover:not(.selected), .scheduled-weekdays .ui-button:hover:not(.selected) { background: var(--color-highlight-subtle); color: var(--color-text-primary); }
-.scheduled-source-tabs .selected, .scheduled-weekdays .selected { border-color: var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: 0 1px 2px var(--color-overlay-subtle); }
+.scheduled-source-tabs .selected, .scheduled-weekdays .selected { border-color: var(--color-border-default); background: var(--color-bg-surface); color: var(--color-text-primary); }
 .scheduled-source-tabs .selected:hover, .scheduled-weekdays .selected:hover { border-color: var(--color-border-strong); background: var(--color-bg-hover); }
 .scheduled-custom-fields, .scheduled-linked-fields { display: grid; gap: 14px; }
 .scheduled-template-fill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
 .scheduled-template-fill .ui-button:not(:disabled):hover, .scheduled-template-preview .ui-button:hover { border-color: var(--color-border-strong); background: var(--color-bg-hover); color: var(--color-text-primary); }
-.scheduled-template-fill .ui-button:disabled { cursor: not-allowed; opacity: .45; }
+.scheduled-template-fill .ui-button:disabled { cursor: default; opacity: .45; }
 .scheduled-preference-grid, .scheduled-time-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .scheduled-timezone-note { margin: -2px 0 0; color: var(--color-text-tertiary); font-size: var(--font-size-caption); line-height: var(--line-height-body); }
-.scheduled-template-preview { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-tone-2); }
+.scheduled-template-preview { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-bg-subtle); }
 .scheduled-template-preview p { display: -webkit-box; max-height: 110px; overflow: hidden; margin: 0; color: var(--color-text-secondary); line-height: var(--line-height-body); white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .scheduled-template-preview .ui-button { width: fit-content; }
 .scheduled-template-preview span, .scheduled-link-note { color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }

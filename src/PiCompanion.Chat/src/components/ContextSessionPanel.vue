@@ -65,7 +65,13 @@ function formatPercent(value: number | null) {
 }
 
 function formatCost(value: number) {
-  return `US$${value.toFixed(value > 0 && value < 0.01 ? 4 : 2)}`
+  const digits = value > 0 && value < 0.01 ? 4 : 2
+  return new Intl.NumberFormat(locale.value, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)
 }
 </script>
 
@@ -143,7 +149,7 @@ function formatCost(value: number) {
         </section>
 
         <footer class="context-session-footer" :title="statistics.sessionId">
-          Session {{ statistics.sessionId.slice(0, 8) }}
+          {{ t('会话 {id}', { id: statistics.sessionId.slice(0, 8) }) }}
         </footer>
       </template>
     </div>
@@ -160,25 +166,25 @@ function formatCost(value: number) {
 .context-session-heading button:hover:not(:disabled) { border-color: var(--color-border-default); background: var(--color-bg-hover); color: var(--color-text-primary); }
 .context-session-heading button:disabled { opacity: .35; cursor: default; }
 .context-session-heading svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
-.context-session-heading button.loading svg { animation: ui-spin 700ms linear infinite; }
+.context-session-heading button.loading svg { animation: ui-spin var(--motion-duration-spin) linear infinite; }
 .context-session-content { display: grid; gap: 14px; padding-top: 12px; }
 .context-pressure-card { padding: 12px; }
 .context-pressure-card header, .context-pressure-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .context-pressure-card header span { color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }
 .context-pressure-card header strong { color: var(--color-text-secondary); font: var(--font-size-caption) var(--font-family-mono); font-weight: var(--font-weight-medium); white-space: nowrap; }
-.context-pressure-track { height: 4px; margin: 10px 0 8px; overflow: hidden; border-radius: 999px; background: var(--color-tone-6); }
-.context-pressure-track > span { display: block; height: 100%; border-radius: inherit; background: var(--color-tone-12); transition: width var(--motion-duration-normal) ease, background var(--motion-duration-normal) ease; }
+.context-pressure-track { height: 4px; margin: 10px 0 8px; overflow: hidden; border-radius: 999px; background: var(--color-bg-active); }
+.context-pressure-track > span { display: block; height: 100%; border-radius: inherit; background: var(--color-text-secondary); transition: width var(--motion-duration-normal) ease, background var(--motion-duration-normal) ease; }
 .context-pressure-card.warning .context-pressure-track > span { background: var(--color-warning); }
 .context-pressure-card.critical .context-pressure-track > span { background: var(--color-danger); }
 .context-pressure-caption { align-items: baseline; }
-.context-pressure-caption strong { color: var(--color-tone-14); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); }
+.context-pressure-caption strong { color: var(--color-text-strong); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); }
 .context-pressure-caption span { color: var(--color-text-tertiary); font-size: var(--font-size-micro); text-align: right; }
 .context-stat-section { display: grid; gap: 7px; }
 .context-stat-section h3 { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); font-weight: var(--font-weight-medium); }
 .context-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .context-stat-grid article, .context-token-card article { display: grid; gap: 4px; min-width: 0; padding: 10px; }
 .context-stat-grid span, .context-token-card span { color: var(--color-text-tertiary); font-size: var(--font-size-caption); }
-.context-stat-grid strong, .context-token-card strong { overflow: hidden; color: var(--color-tone-15); font: var(--font-size-body) var(--font-family-mono); font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.context-stat-grid strong, .context-token-card strong { overflow: hidden; color: var(--color-text-primary); font: var(--font-size-body) var(--font-family-mono); font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .context-token-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
 .context-token-card article { border: 0; border-radius: 0; background: transparent; }
 .context-token-card article:nth-child(odd) { border-right: 1px solid var(--color-border-subtle); }
@@ -186,5 +192,5 @@ function formatCost(value: number) {
 .context-session-status, .context-session-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 130px; padding: 18px; color: var(--color-text-tertiary); font-size: var(--font-size-caption); text-align: center; }
 .context-session-status strong, .context-session-empty strong { color: var(--color-text-secondary); font-size: var(--font-size-body-sm); }
 .context-session-status.error strong { color: var(--color-danger); }
-.context-session-footer { overflow: hidden; padding: 1px 2px; color: var(--color-tone-9); font: var(--font-size-micro) var(--font-family-mono); text-overflow: ellipsis; white-space: nowrap; }
+.context-session-footer { overflow: hidden; padding: 1px 2px; color: var(--color-text-tertiary); font: var(--font-size-micro) var(--font-family-mono); text-overflow: ellipsis; white-space: nowrap; }
 </style>

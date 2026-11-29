@@ -53,11 +53,11 @@ describe('MCP settings', () => {
     await wrapper.findAll('button').find(button => button.text() === '下一步')!.trigger('click')
     expect(wrapper.text()).toContain('local')
     expect(wrapper.emitted('request')!.length).toBe(1)
-    await wrapper.findAll('button').find(button => button.text() === '导入 1')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === '导入 1 个服务')!.trigger('click')
     const request = wrapper.emitted('request')!.at(-1)![0] as { requestId: string }
     await wrapper.setProps({ result: { requestId: request.requestId, workspaceId: workspace.id, action: 'import', succeeded: false, message: '已存在同名服务。' } })
     expect(wrapper.text()).toContain('已存在同名服务。')
-    expect(wrapper.text()).toContain('导入 1')
+    expect(wrapper.text()).toContain('导入 1 个服务')
     wrapper.unmount()
   })
   it('checks unchecked services automatically and keeps earlier results', async () => {

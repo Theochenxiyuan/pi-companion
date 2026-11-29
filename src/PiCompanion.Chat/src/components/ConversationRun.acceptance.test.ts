@@ -59,7 +59,7 @@ describe('ConversationRun summary', () => {
   it('keeps the generated-file primary action legible on hover', () => {
     expect(globalStyles).toContain('.artifact-card > .primary-button:hover')
     expect(globalStyles).toMatch(
-      /\.artifact-card > \.primary-button:hover\s*\{[^}]*background:\s*var\(--color-tone-14\);[^}]*color:\s*var\(--color-text-inverse\);/u,
+      /\.artifact-card > \.primary-button:hover\s*\{[^}]*background:\s*var\(--color-accent-hover\);[^}]*color:\s*var\(--color-text-inverse\);/u,
     )
   })
 

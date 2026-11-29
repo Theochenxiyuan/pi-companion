@@ -57,6 +57,8 @@ describe('ContextSessionPanel', () => {
     expect(wrapper.text()).toContain('150')
     expect(wrapper.text()).toContain('93')
     expect(wrapper.text()).toContain('60.4%')
+    expect(wrapper.text()).toContain('会话 session-')
+    expect(wrapper.text()).not.toContain('Session session-')
 
     await wrapper.setProps({
       selectedModel: { ...model, id: 'gpt-small', name: 'GPT Small', contextWindow: 50000 },

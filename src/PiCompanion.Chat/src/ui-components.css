@@ -19,7 +19,7 @@
 
 .surface-card--sm { border-radius: var(--radius-md); }
 .surface-card--lg { border-radius: var(--radius-lg); }
-.surface-card--muted { background: var(--color-tone-2); }
+.surface-card--muted { background: var(--color-bg-subtle); }
 
 .ui-button,
 .ui-input,
@@ -75,8 +75,8 @@
   background: var(--color-accent-hover);
 }
 .ui-button--primary:not(:disabled):active {
-  border-color: var(--color-tone-13);
-  background: var(--color-tone-13);
+  border-color: var(--color-text-subtle);
+  background: var(--color-text-subtle);
 }
 
 .ui-button--secondary {
@@ -144,7 +144,7 @@
   flex: none;
   border-style: solid;
   border-radius: 50%;
-  animation: ui-spin var(--motion-duration-slow) linear infinite;
+  animation: ui-spin var(--motion-duration-spin) linear infinite;
 }
 
 .ui-button-spinner {
@@ -153,7 +153,7 @@
   border-width: 2px;
   border-color: currentColor;
   border-right-color: transparent;
-  animation-duration: var(--motion-duration-slow);
+  animation-duration: var(--motion-duration-spin);
 }
 
 .ui-spinner {
@@ -252,11 +252,11 @@
 
 .ui-switch:not(:disabled):hover {
   border-color: var(--color-border-strong);
-  background: var(--color-tone-6);
+  background: var(--color-bg-active);
 }
 
 .ui-switch[data-state="checked"]:not(:disabled):hover {
-  background: var(--color-tone-13);
+  background: var(--color-text-subtle);
 }
 
 .ui-switch[data-state="checked"] .ui-switch-thumb {
@@ -300,4 +300,49 @@
 
 @keyframes ui-spin {
   to { transform: rotate(360deg); }
+}
+
+@media (forced-colors: active) {
+  .surface-card,
+  .ui-button,
+  .ui-input,
+  .ui-textarea,
+  .ui-native-select,
+  .ui-menu-content,
+  .ui-dialog-content {
+    border: 1px solid CanvasText;
+  }
+
+  .ui-button--primary,
+  .ui-switch[data-state="checked"],
+  .ui-menu-item[data-highlighted],
+  .ui-menu-item:focus-visible {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .ui-switch {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    forced-color-adjust: none;
+  }
+
+  .ui-switch-thumb {
+    background: CanvasText;
+  }
+
+  .ui-switch[data-state="checked"] .ui-switch-thumb {
+    background: HighlightText;
+  }
+
+  .ui-button:focus-visible,
+  .ui-input:focus-visible,
+  .ui-textarea:focus-visible,
+  .ui-native-select:focus-visible,
+  .ui-switch:focus-visible {
+    outline: var(--focus-ring-width) solid Highlight;
+    outline-offset: var(--focus-ring-offset);
+  }
 }
