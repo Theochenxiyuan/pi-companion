@@ -226,4 +226,41 @@ describe('WorkspaceSidebar', () => {
 
     wrapper.unmount()
   })
+
+  it('renders identifiable task badges, titles, and visually-hidden labels in icon rail mode', () => {
+    const runningTask: TaskHistoryEntry = {
+      ...completedTask,
+      id: 'task-running',
+      runId: 'run-running',
+      title: 'Fix topbar overflow',
+      status: 'Running',
+      statusText: '运行中',
+    }
+    const wrapper = mount(WorkspaceSidebar, {
+      props: {
+        recentTasks: [runningTask, completedTask],
+        view: 'chat',
+        width: 232,
+        iconRail: true,
+      },
+      global: { stubs: { Teleport: true } },
+    })
+
+    expect(wrapper.get('.sidebar').classes()).toContain('is-icon-rail')
+    expect(wrapper.get('.new-task .sidebar-label').classes()).toContain('ui-visually-hidden')
+    expect(wrapper.get('.new-task').attributes('title')).toContain('新建任务')
+
+    const items = wrapper.findAll('.history-item')
+    expect(items).toHaveLength(2)
+    expect(items[0]!.get('.history-rail-initial').text()).toBe('F')
+    expect(items[0]!.get('.history-rail-status').classes()).toContain('running')
+    expect(items[0]!.attributes('title')).toBe('Fix topbar overflow · 运行中')
+    expect(items[0]!.get('.history-copy').classes()).toContain('ui-visually-hidden')
+
+    expect(items[1]!.get('.history-rail-initial').text()).toBe('S')
+    expect(items[1]!.get('.history-rail-status').classes()).toContain('success')
+    expect(items[1]!.attributes('title')).toBe('Silksong Release Date · 已完成')
+
+    wrapper.unmount()
+  })
 })

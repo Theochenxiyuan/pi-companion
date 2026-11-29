@@ -1203,7 +1203,7 @@ function authLabel(provider: PiProviderInfo) {
                 </div>
                 <div class="provider-items">
                   <UiButton v-for="provider in filteredProviders" :key="provider.id" type="button" :class="{ active: provider.id === selectedProviderId }" :aria-pressed="provider.id === selectedProviderId" @click="selectProvider(provider)">
-                    <span><strong>{{ provider.name }}</strong><small>{{ provider.id }}</small></span>
+                    <span><strong :title="provider.name">{{ provider.name }}</strong><small :title="provider.id">{{ provider.id }}</small></span>
                     <span class="provider-list-meta">
                       <small v-if="!provider.configured && snapshot.pi.customProviders.some(item => item.id === provider.id)">{{ t('自定义') }}</small>
                       <small v-else-if="providerModelCount(provider.id)">{{ providerModelCount(provider.id) }}</small>
@@ -1407,8 +1407,8 @@ function authLabel(provider: PiProviderInfo) {
             </section>
             <section class="settings-section">
               <h2>{{ t('本地目录') }}</h2>
-              <div class="path-row"><span><strong>{{ t('数据目录') }}</strong><code>{{ snapshot.dataDirectory }}</code></span><UiButton class="settings-secondary" type="button" @click="$emit('openDataDirectory')">{{ t('打开') }}</UiButton></div>
-              <div class="path-row"><span><strong>{{ t('日志目录') }}</strong><code>{{ snapshot.logDirectory }}</code></span><UiButton class="settings-secondary" type="button" @click="$emit('openLogDirectory')">{{ t('打开') }}</UiButton></div>
+              <div class="path-row"><span><strong>{{ t('数据目录') }}</strong><code :title="snapshot.dataDirectory">{{ snapshot.dataDirectory }}</code></span><UiButton class="settings-secondary" type="button" @click="$emit('openDataDirectory')">{{ t('打开') }}</UiButton></div>
+              <div class="path-row"><span><strong>{{ t('日志目录') }}</strong><code :title="snapshot.logDirectory">{{ snapshot.logDirectory }}</code></span><UiButton class="settings-secondary" type="button" @click="$emit('openLogDirectory')">{{ t('打开') }}</UiButton></div>
             </section>
             <section class="settings-section">
               <h2>{{ t('诊断') }}</h2>
@@ -1433,8 +1433,8 @@ function authLabel(provider: PiProviderInfo) {
               <div v-if="filteredRecycleBinTasks.length" class="settings-recycle-list">
                 <article v-for="task in filteredRecycleBinTasks" :key="task.id" class="settings-recycle-item">
                   <span class="recycle-item-copy">
-                    <strong>{{ task.title }}</strong>
-                    <small>{{ task.summary || (task.scopeKind === 'GeneralChat' ? t('直接对话 · 隔离空间') : task.workingDirectory) }}</small>
+                    <strong :title="task.title">{{ task.title }}</strong>
+                    <small :title="task.summary || (task.scopeKind === 'GeneralChat' ? t('直接对话 · 隔离空间') : task.workingDirectory)">{{ task.summary || (task.scopeKind === 'GeneralChat' ? t('直接对话 · 隔离空间') : task.workingDirectory) }}</small>
                     <time>{{ t('删除于 {date}', { date: formatRecycleDate(task) }) }}</time>
                   </span>
                   <span class="recycle-item-actions">
@@ -1655,7 +1655,7 @@ function authLabel(provider: PiProviderInfo) {
 }
 .settings-row > .app-select :deep(.app-select-trigger) { min-height: 35px; padding: 6px 13px 6px 10px; border-color: var(--color-tone-8); border-radius: 7px; background: var(--color-tone-3); color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
 .settings-row > .app-select :deep(.app-select-menu) { max-height: 310px; overflow-y: auto; }
-.agent-model-inputs { display: grid; width: 360px; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; }
+.agent-model-inputs { display: grid; flex: 0 1 360px; width: min(360px, 100%); max-width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(96px, 128px); gap: 8px; }
 .agent-model-inputs :deep(.app-select-trigger) { min-height: 35px; padding: 6px 13px 6px 10px; border-color: var(--color-tone-8); border-radius: 7px; background: var(--color-tone-3); color: var(--color-tone-14); font-size: var(--font-size-body-sm); }
 .agent-model-inputs :deep(.app-select-menu) { max-height: 310px; overflow-y: auto; }
 
@@ -1903,6 +1903,8 @@ function authLabel(provider: PiProviderInfo) {
   :global(.settings-modal) { grid-template-columns: 160px minmax(0, 1fr); }
   .settings-heading { padding: 22px 44px 17px 16px; }
   .settings-scroll { padding: 20px 16px 45px; }
+  .agent-model-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .agent-model-inputs { flex: none; width: min(360px, 100%); }
   .provider-layout { display: block; height: auto; overflow: visible; }
   .settings-scroll.provider-scroll { overflow-y: auto; }
   .provider-list { height: 220px; padding-right: 0; padding-bottom: 10px; border-right: 0; border-bottom: 1px solid var(--color-tone-7); }

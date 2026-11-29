@@ -74,7 +74,7 @@ function formatCost(value: number) {
     <header class="context-session-heading">
       <div>
         <strong :title="taskTitle ?? undefined">{{ taskTitle ?? t('Session 统计') }}</strong>
-        <span v-if="taskId">{{ providerName }} / {{ modelName }}</span>
+        <span v-if="taskId" :title="`${providerName} / ${modelName}`">{{ providerName }} / {{ modelName }}</span>
       </div>
       <UiButton
         type="button"

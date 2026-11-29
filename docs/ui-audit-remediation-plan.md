@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1 已实施（见 4.4 实施记录），阶段 2～4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1 已完成（提交 `b3c6198`，见 4.4 实施记录），阶段 2 批次 A（Vue 侧）已实施（见 5.4 实施记录），阶段 2 批次 B（WPF 侧）与阶段 3～4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -90,7 +90,7 @@
 
 ### 4.4 实施记录
 
-阶段 1 的 UI-101～UI-116 已全部实施（未提交）。与原方案不同或需要说明的地方：
+阶段 1 的 UI-101～UI-116 已全部实施并提交（`b3c6198`）。与原方案不同或需要说明的地方：
 
 | ID | 状态 | 实施说明 |
 | --- | --- | --- |
@@ -151,6 +151,20 @@
 
 - `responsive-layout.acceptance.test.ts` 增加：给定视口宽度、侧栏宽度、右侧栏展开状态时，对话区宽度不低于下限，或右侧栏进入抽屉模式。
 - `WindowPlacementCalculatorTests.cs` 增加跨 DPI 显示器与任务选择器钳制用例。
+
+### 5.4 实施记录（批次 A：Vue 侧）
+
+阶段 2 批次 A（Vue 侧 UI-201～UI-205、UI-212 Vue 部分、UI-213）已实施（未提交）；WPF 侧（UI-206～UI-211、UI-212 WPF 部分、UI-214）待下一批次实施。
+
+| ID | 状态 | 实施说明 |
+| --- | --- | --- |
+| UI-201 | ✅ | 抽取 `utils/responsiveLayout.ts` 的 `resolveWorkspaceLayout()`；当可用对话区不足 600px（含 940px / 760px / 640px 或宽侧栏场景）时，`WorkspaceInspector` 经 `UiDialog` 切换为右侧覆盖式抽屉（含遮罩、Esc、焦点陷阱、焦点归还与关闭按钮），主网格保留对话区宽度；顶栏 `.topbar`、`.location-path` 与 `.workspace-location-menu` 补齐 `min-width: 0` 与 `max-width: min(560px, 100%)` |
+| UI-202 | ✅ | `WorkspaceSidebar` 接入 `iconRail` 模式（≤760px）：任务项渲染首字 + 状态指示点徽章（`.history-rail-badge`）与 `title` 提示，单列表与按工作区分组模式均生效 |
+| UI-203 | ✅ | 移除 `.new-task:not(:focus) { font-size: 0 }` 与导航 `font-size: 0` 做法，改为 `.ui-visually-hidden`（兼 CSS 媒体查询兜底），获焦不再撑破 64px 栏宽 |
+| UI-204 | ✅ | `.management-controls` 移除 280px 硬下限，响应断点迁入 `@container (max-width: 740px)` / `@container (max-width: 500px)` 并清除旧的视口 `@media` 覆盖 |
+| UI-205 | ✅ | `SettingsModal.vue` 中 `.agent-model-inputs` 改为 `width: min(360px, 100%)` 并支持收缩，700px 以下 `.agent-model-row` 纵向堆叠 |
+| UI-212 | 🟡 | Vue 侧已完成：`ScheduledTaskRow`（来源、频率、下次运行、时区、最近结果）、`ContextSessionPanel`（Provider / 模型名）、`McpSettings`（服务名与状态）、`SettingsModal`（Provider 名称与 ID、数据目录、日志目录、回收站项）统一补 `title`；WPF 侧（Prompt Composer）留待批次 B |
+| UI-213 | ✅ | `.app-toast-stack` 下移至 `top: 68px; right: 16px` 避开 56px 顶栏操作区，且容器设为 `pointer-events: none`、单条 toast 为 `pointer-events: auto` |
 
 ---
 

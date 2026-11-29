@@ -242,8 +242,8 @@ onBeforeUnmount(() => { if (pending.value?.action === 'login') emit('cancelLogin
             @click="selectServer(server)"
           >
             <span class="mcp-server-text">
-              <strong>{{ server.name }}</strong>
-              <small>{{ t(statusLabel(server.state)) }}</small>
+              <strong :title="server.name">{{ server.name }}</strong>
+              <small :title="t(statusLabel(server.state))">{{ t(statusLabel(server.state)) }}</small>
             </span>
             <i class="mcp-dot" :class="server.state" aria-hidden="true" />
           </UiButton>

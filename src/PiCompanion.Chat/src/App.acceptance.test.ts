@@ -2043,6 +2043,22 @@ describe('Agent Chat stage 5 acceptance', () => {
     window.dispatchEvent(new Event('resize'))
     await wrapper.get('button[aria-label="展开右侧栏"]').trigger('click')
     expect(wrapper.find('.workspace-inspector').exists()).toBe(true)
+    expect(wrapper.find('.workspace-inspector.is-drawer').exists()).toBe(true)
+    expect(wrapper.find('.inspector-drawer-backdrop').exists()).toBe(true)
+    expect(wrapper.get('.workspace').classes()).toContain('inspector-collapsed')
+    expect(wrapper.find('.inspector-resizer').exists()).toBe(false)
+
+    await wrapper.get('.inspector-drawer-close').trigger('click')
+    expect(wrapper.find('.workspace-inspector').exists()).toBe(false)
+
+    vi.stubGlobal('innerWidth', 760)
+    window.dispatchEvent(new Event('resize'))
+    await nextTick()
+    expect(wrapper.get('.sidebar').classes()).toContain('is-icon-rail')
+    await wrapper.get('button[aria-label="展开右侧栏"]').trigger('click')
+    expect(wrapper.find('.workspace-inspector.is-drawer').exists()).toBe(true)
+    await wrapper.get('.inspector-drawer-backdrop > .ui-dialog-overlay').trigger('mousedown')
+    expect(wrapper.find('.workspace-inspector').exists()).toBe(false)
   })
 
   it('opens the collapsed Git sidebar from the compact composer warning', async () => {

@@ -89,6 +89,7 @@ import { useAttachmentPaste } from '@/composables/useAttachmentPaste'
 import { useSidebarResize } from '@/composables/useSidebarResize'
 import { useTaskManagement } from '@/composables/useTaskManagement'
 import { coerceThinkingLevel, thinkingLevelLabel } from '@/utils/thinkingLevels'
+import { resolveWorkspaceLayout } from '@/utils/responsiveLayout'
 import { sessionStatisticsAutoLoadMode } from '@/utils/taskStatus'
 import { useI18n } from '@/i18n'
 import { applyTheme, clearTheme, resolveTheme, systemThemeQuery } from '@/theme'
@@ -122,8 +123,7 @@ const hidingWorkspaceId = ref<string | null>(null)
 const inspectorManuallyCollapsed = ref(window.localStorage.getItem('pi-companion:inspector-collapsed') === 'true')
 const inspectorAutoOpened = ref(false)
 const viewportWidth = ref(window.innerWidth)
-const inspectorCollapsed = computed(() =>
-  inspectorManuallyCollapsed.value || (inspectorAutoCollapsed.value && !inspectorAutoOpened.value))
+const inspectorCollapsed = computed(() => workspaceLayout.value.inspectorCollapsed)
 const inspectorTab = ref<'git' | 'files' | 'context'>('files')
 const workspaceDirectoryUpdate = ref<WorkspaceDirectoryListing | null>(null)
 const workspaceSearchUpdate = ref<WorkspaceFileSearchResult | null>(null)
@@ -483,9 +483,18 @@ const workspaceDirectory = computed(() => store.currentTask
   ? (store.currentTask.scopeKind === 'Workspace' ? store.currentTask.workingDirectory : null)
   : store.draft?.workingDirectory || null)
 // Keep enough room for the conversation, including when either sidebar has been resized.
-const inspectorAutoCollapsed = computed(() =>
-  !workspaceDirectory.value ||
-  viewportWidth.value - (sidebarCollapsed.value ? 0 : sidebarWidth.value) - inspectorWidth.value < 600)
+const workspaceLayout = computed(() => resolveWorkspaceLayout({
+  viewportWidth: viewportWidth.value,
+  sidebarCollapsed: sidebarCollapsed.value,
+  sidebarWidth: sidebarWidth.value,
+  inspectorWidth: inspectorWidth.value,
+  hasWorkspaceDirectory: Boolean(workspaceDirectory.value),
+  inspectorManuallyCollapsed: inspectorManuallyCollapsed.value,
+  inspectorAutoOpened: inspectorAutoOpened.value,
+}))
+const isIconRail = computed(() => workspaceLayout.value.isIconRail)
+const inspectorAutoCollapsed = computed(() => workspaceLayout.value.inspectorAutoCollapsed)
+const inspectorIsDrawer = computed(() => workspaceLayout.value.inspectorIsDrawer)
 const conversationSkillsWorkspace = computed(() => {
   const directory = workspaceDirectory.value
   if (!directory) return null
@@ -832,13 +841,19 @@ function openInspector() {
   inspectorAutoOpened.value = inspectorAutoCollapsed.value
 }
 
-function toggleInspector() {
-  if (inspectorCollapsed.value) {
-    openInspector()
-  } else if (inspectorAutoCollapsed.value) {
+function closeInspector() {
+  if (inspectorAutoCollapsed.value) {
     inspectorAutoOpened.value = false
   } else {
     inspectorManuallyCollapsed.value = true
+  }
+}
+
+function toggleInspector() {
+  if (inspectorCollapsed.value) {
+    openInspector()
+  } else {
+    closeInspector()
   }
 }
 
@@ -2688,7 +2703,7 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
     class="workspace"
     :class="{
       'sidebar-collapsed': sidebarCollapsed,
-      'inspector-collapsed': inspectorCollapsed || mainView !== 'chat',
+      'inspector-collapsed': inspectorCollapsed || inspectorIsDrawer || mainView !== 'chat',
     }"
     :style="workspaceStyle"
   >
@@ -2706,6 +2721,7 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :current-task-id="store.currentTask?.id"
       :view="mainView"
       :width="sidebarWidth"
+      :icon-rail="isIconRail"
       @new-task="beginNewTask"
       @new-task-in-workspace="beginNewTaskInWorkspace"
       @request-full-history="loadFullTaskHistoryForSidebar"
@@ -2746,7 +2762,7 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
               :title="store.currentTask ? currentDirectory : `${currentDirectory} · ${t('点击选择目录')}`"
               :disabled="Boolean(store.currentTask)"
               @click="selectWorkingDirectory"
-            >{{ currentDirectory }}</UiButton>
+            ><span>{{ currentDirectory }}</span></UiButton>
           </div>
         </div>
         <div class="topbar-actions">
@@ -3021,6 +3037,8 @@ function resolveInteraction(block: TranscriptBlock, approved: boolean, response?
       :session-manual-load-available="Boolean(store.currentTask && !store.isActive)"
       :active-tab="inspectorTab"
       :width="inspectorWidth"
+      :drawer="inspectorIsDrawer"
+      @close="closeInspector"
       @load-directory="loadWorkspaceDirectory"
       @search="searchWorkspaceFiles"
       @reveal="revealWorkspaceEntry"

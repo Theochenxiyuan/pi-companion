@@ -99,15 +99,15 @@ function openTask() {
   >
     <div class="scheduled-task-name">
       <strong :title="scheduledTask.name">{{ scheduledTask.name }}</strong>
-      <small>{{ source }}</small>
+      <small :title="source">{{ source }}</small>
     </div>
     <div class="scheduled-task-meta">
       <span class="scheduled-task-frequency" :title="frequency">{{ frequency }}</span>
       <div class="scheduled-task-next">
-        <span :title="nextRunTitle">{{ nextRun }}</span>
-        <small v-if="showTimeZone">{{ scheduledTask.timeZoneId }}</small>
+        <span :title="nextRunTitle ?? nextRun">{{ nextRun }}</span>
+        <small v-if="showTimeZone" :title="scheduledTask.timeZoneId">{{ scheduledTask.timeZoneId }}</small>
       </div>
-      <span class="scheduled-task-result" :class="{ danger: failed }">{{ occurrence }}</span>
+      <span class="scheduled-task-result" :class="{ danger: failed }" :title="occurrence">{{ occurrence }}</span>
     </div>
     <UiSwitch
       class="scheduled-task-switch"

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BaseTree } from '@he-tree/vue'
 import '@he-tree/vue/style/default.css'
-import { UiButton, UiInput, UiMenu, UiMenuItem } from '@/components/ui'
+import { UiButton, UiDialog, UiInput, UiMenu, UiMenuItem } from '@/components/ui'
 import WorkspaceGitPanel from '@/components/WorkspaceGitPanel.vue'
 import ContextSessionPanel from '@/components/ContextSessionPanel.vue'
 import type {
@@ -66,9 +66,11 @@ const props = defineProps<{
   sessionManualLoadAvailable: boolean
   activeTab: 'git' | 'files' | 'context'
   width: number
+  drawer?: boolean
 }>()
 
 const emit = defineEmits<{
+  close: []
   loadDirectory: [requestId: string, relativePath: string]
   search: [requestId: string, query: string, includeIgnored: boolean]
   reveal: [entry: WorkspaceFileEntry]
@@ -244,7 +246,7 @@ onMounted(() => {
   window.addEventListener('click', closeContextMenu)
   window.addEventListener('blur', closeContextMenu)
   window.addEventListener('resize', closeContextMenu)
-  window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('keydown', handleKeydown, true)
 })
 
 onBeforeUnmount(() => {
@@ -252,7 +254,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('click', closeContextMenu)
   window.removeEventListener('blur', closeContextMenu)
   window.removeEventListener('resize', closeContextMenu)
-  window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('keydown', handleKeydown, true)
 })
 
 function nextRequestId(kind: string) {
@@ -365,7 +367,11 @@ function closeContextMenu() {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeContextMenu()
+  if (event.key === 'Escape' && contextMenu.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    closeContextMenu()
+  }
 }
 
 function fileIconKind(entry: WorkspaceFileEntry) {
@@ -467,14 +473,47 @@ function fileTreeRowTitle(entry: WorkspaceFileEntry) {
 function ignoreSourceText(source: string | null) {
   return source === 'built-in' ? t('内置规则') : source ?? t('忽略规则')
 }
+
+const InspectorContainer = defineComponent({
+  name: 'InspectorContainer',
+  props: {
+    drawer: Boolean,
+    width: Number,
+  },
+  emits: ['close'],
+  setup(containerProps, { slots, emit: containerEmit }) {
+    return () => containerProps.drawer
+      ? h(UiDialog, {
+          title: t('工作区侧栏'),
+          overlayClass: 'inspector-drawer-backdrop',
+          contentClass: 'inspector-drawer-dialog',
+          style: { '--inspector-width': `${containerProps.width ?? 340}px` },
+          onClose: () => containerEmit('close'),
+        }, slots)
+      : slots.default?.()
+  },
+})
 </script>
 
 <template>
-  <aside class="workspace-inspector" :aria-label="t('工作区侧栏')">
-    <header class="inspector-tabs">
-      <UiButton type="button" :class="{ active: activeTab === 'git' }" :aria-current="activeTab === 'git' ? 'page' : undefined" @click="emit('selectTab', 'git')">Git</UiButton>
-      <UiButton type="button" :class="{ active: activeTab === 'files' }" :aria-current="activeTab === 'files' ? 'page' : undefined" @click="emit('selectTab', 'files')">{{ t('文件') }}</UiButton>
-      <UiButton type="button" :class="{ active: activeTab === 'context' }" :aria-current="activeTab === 'context' ? 'page' : undefined" @click="emit('selectTab', 'context')">{{ t('上下文') }}</UiButton>
+  <InspectorContainer :drawer="Boolean(drawer)" :width="width" @close="emit('close')">
+  <aside class="workspace-inspector" :class="{ 'is-drawer': drawer }" :aria-label="t('工作区侧栏')">
+    <header class="inspector-header">
+      <div class="inspector-tabs">
+        <UiButton type="button" :class="{ active: activeTab === 'git' }" :aria-current="activeTab === 'git' ? 'page' : undefined" @click="emit('selectTab', 'git')">Git</UiButton>
+        <UiButton type="button" :class="{ active: activeTab === 'files' }" :aria-current="activeTab === 'files' ? 'page' : undefined" @click="emit('selectTab', 'files')">{{ t('文件') }}</UiButton>
+        <UiButton type="button" :class="{ active: activeTab === 'context' }" :aria-current="activeTab === 'context' ? 'page' : undefined" @click="emit('selectTab', 'context')">{{ t('上下文') }}</UiButton>
+      </div>
+      <UiButton
+        v-if="drawer"
+        class="inspector-drawer-close"
+        type="button"
+        :aria-label="t('收起右侧栏')"
+        :title="t('收起右侧栏')"
+        @click="emit('close')"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5" /></svg>
+      </UiButton>
     </header>
 
     <WorkspaceGitPanel
@@ -637,6 +676,7 @@ function ignoreSourceText(source: string | null) {
     />
 
     <div
+      v-if="!drawer"
       class="sidebar-resizer inspector-resizer"
       role="separator"
       :aria-label="t('调整右侧栏宽度')"
@@ -666,4 +706,5 @@ function ignoreSourceText(source: string | null) {
       </div>
     </Teleport>
   </aside>
+  </InspectorContainer>
 </template>
