@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readGlobalStyles } from './test/readGlobalStyles'
 
 const source = (relativePath: string) => readFileSync(
   fileURLToPath(new URL(relativePath, import.meta.url)),
@@ -8,8 +9,9 @@ const source = (relativePath: string) => readFileSync(
 )
 
 const tokens = source('./color-tokens.css')
+const globalStyles = readGlobalStyles()
 const implementation = [
-  source('./styles.css'),
+  globalStyles,
   source('./components/ui/UiSelect.vue'),
   source('./components/ContextSessionPanel.vue'),
   source('./components/SettingsModal.vue'),
@@ -152,8 +154,8 @@ describe.each(['dark', 'light'] as const)('%s theme contrast', themeName => {
 
 describe('contrast-sensitive usages', () => {
   it('uses the fixed overlay foreground and inverse danger button text', () => {
-    expect(source('./styles.css')).toContain('background: var(--color-overlay-solid); color: var(--color-on-overlay); }')
-    expect(source('./styles.css')).not.toMatch(/overlay-solid\); color: var\(--color-text-primary\)/u)
+    expect(globalStyles).toContain('background: var(--color-overlay-solid); color: var(--color-on-overlay); }')
+    expect(globalStyles).not.toMatch(/overlay-solid\); color: var\(--color-text-primary\)/u)
     expect(nativeImplementation).toMatch(/Content="启用完全访问"\s+Background="\{DynamicResource DangerBrush\}"\s+Foreground="\{DynamicResource TextInverseBrush\}"/u)
     expect(nativeTokens).toContain('<SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral350}" />')
     expect(nativeThemeManager).toContain('SetBrush("FocusBrush", palette.Tones[11]);')

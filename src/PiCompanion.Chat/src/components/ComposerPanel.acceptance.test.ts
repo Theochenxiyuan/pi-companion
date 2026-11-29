@@ -1,13 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import ComposerActionMenu from '@/components/ComposerActionMenu.vue'
 import ComposerPanel from '@/components/ComposerPanel.vue'
 import { setLocale } from '@/i18n'
+import { readGlobalStyles } from '@/test/readGlobalStyles'
 
-const styles = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+const styles = readGlobalStyles()
 
 afterEach(() => setLocale('zh-CN'))
 
@@ -207,7 +206,7 @@ describe('ComposerPanel options', () => {
     await wrapper.setProps({ prompt: '/skill:find-skills ' })
     expect(wrapper.get('.composer-command-hint code').text()).toBe('/skill:find-skills <任务要求>')
     expect(wrapper.find('.composer-suggestions > p').exists()).toBe(false)
-    expect(styles).toContain('.composer-command-hint { display: grid; gap: 2px; padding: 7px 9px 8px;')
+    expect(styles).toContain('.composer-command-hint { display: grid; gap: 2px; padding: var(--space-2);')
     expect(styles).toContain('font-size: var(--font-size-caption);')
   })
 

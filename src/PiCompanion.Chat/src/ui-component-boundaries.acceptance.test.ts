@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { globalStyleFiles, readGlobalStyles } from './test/readGlobalStyles'
 
 const sourceRoot = resolve(process.cwd(), 'src')
 const uiRoot = resolve(sourceRoot, 'components/ui')
@@ -89,7 +90,7 @@ describe('UI component boundaries', () => {
   })
 
   it('centers workspace inspector tab labels inside their equal-width buttons', () => {
-    const styles = readFileSync(resolve(sourceRoot, 'styles.css'), 'utf8')
+    const styles = readGlobalStyles()
     const tabRule = styles.match(/\.inspector-tabs button\s*\{(?<declarations>[^}]*)\}/u)
 
     expect(tabRule?.groups?.declarations).toContain('justify-content: center')
@@ -104,7 +105,7 @@ describe('UI component boundaries', () => {
   })
 
   it('does not strip focus outlines with outline: 0 or outline: none in business styles', () => {
-    const styleTargets = [...businessComponents, resolve(sourceRoot, 'styles.css')]
+    const styleTargets = [...businessComponents, ...globalStyleFiles()]
     const violations = styleTargets.flatMap(path => {
       const matches = readFileSync(path, 'utf8').match(/outline\s*:\s*(?:0|none)\b/giu)
       return matches ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
@@ -113,10 +114,10 @@ describe('UI component boundaries', () => {
     expect(violations).toEqual([])
   })
 
-  it('enforces Stage 4 semantic colors, z-index tokens, theme shadows, high contrast, and motion/cursor polish', () => {
+  it('enforces Stage 4 semantic colors, z-index tokens, theme shadows, radii, high contrast, and modular styles', () => {
     const styleTargets = [
       ...vueFiles(sourceRoot),
-      resolve(sourceRoot, 'styles.css'),
+      ...globalStyleFiles(),
       resolve(sourceRoot, 'ui-components.css'),
     ]
     const rawToneViolations = styleTargets.flatMap(path => {
@@ -139,7 +140,14 @@ describe('UI component boundaries', () => {
     })
     const notAllowedCursorViolations = styleTargets.filter(path =>
       /cursor:\s*not-allowed/u.test(readFileSync(path, 'utf8')))
-    const styles = readFileSync(resolve(sourceRoot, 'styles.css'), 'utf8')
+    const nonTokenRadiusViolations = styleTargets.flatMap(path => {
+      const matches = [...readFileSync(path, 'utf8').matchAll(/border(?:-[a-z]+)?-radius:\s*([^;}\n]+)/gu)]
+        .map(match => match[1]!.trim())
+        .filter(value => !/^(?:var\(--radius-[a-z0-9-]+\)|0|50%|inherit)(?:\s+(?:var\(--radius-[a-z0-9-]+\)|0|50%|inherit))*$/u.test(value))
+      return matches.length ? [`${relative(sourceRoot, path)}: ${matches.join(', ')}`] : []
+    })
+    const styles = readGlobalStyles()
+    const stylesEntry = readFileSync(resolve(sourceRoot, 'styles.css'), 'utf8')
     const uiStyles = readFileSync(resolve(sourceRoot, 'ui-components.css'), 'utf8')
 
     expect(rawToneViolations).toEqual([])
@@ -147,6 +155,12 @@ describe('UI component boundaries', () => {
     expect(overlayShadowViolations).toEqual([])
     expect(filterViolations).toEqual([])
     expect(notAllowedCursorViolations).toEqual([])
+    expect(nonTokenRadiusViolations).toEqual([])
+    expect(stylesEntry).toContain("@import './styles/layout.css';")
+    expect(stylesEntry).toContain("@import './styles/responsive.css';")
+    expect(styles).not.toMatch(/\.(?:history-controls|history-search|skill-origins|skill-origin|feature-placeholder-content|feature-placeholder-icon|text-button)\b/u)
+    expect(styles).not.toContain('--font-caption:')
+    expect(styles).not.toContain('--font-secondary:')
     expect(styles).toContain('line-height: var(--line-height-body);')
     expect(styles).toContain('::selection')
     expect(styles).toContain('@media (forced-colors: active)')

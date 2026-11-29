@@ -16,6 +16,12 @@ $dotnetCommand = if (Test-Path -LiteralPath $localDotnet) { $localDotnet } else 
 
 & (Join-Path $PSScriptRoot 'check-script-encoding.ps1')
 
+& node (Join-Path $PSScriptRoot 'generate-design-tokens.mjs') --check
+if ($LASTEXITCODE -ne 0) { throw "Design token check failed with exit code $LASTEXITCODE." }
+
+& node (Join-Path $PSScriptRoot 'lint-styles.mjs')
+if ($LASTEXITCODE -ne 0) { throw "Style lint failed with exit code $LASTEXITCODE." }
+
 Push-Location $webSearchExtensionDirectory
 try {
     & npm ci

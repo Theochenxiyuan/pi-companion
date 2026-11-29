@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run tokens:check && vue-tsc --noEmit && vite build",
+    "build": "npm run tokens:check && npm run lint:styles && vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:acceptance": "vitest run",
+    "lint:styles": "node ../../scripts/lint-styles.mjs",
     "tokens:generate": "node ../../scripts/generate-design-tokens.mjs",
     "tokens:check": "node ../../scripts/generate-design-tokens.mjs --check"
   },

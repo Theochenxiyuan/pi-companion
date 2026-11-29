@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readGlobalStyles } from './test/readGlobalStyles'
 
 const source = (relativePath: string) => readFileSync(
   fileURLToPath(new URL(relativePath, import.meta.url)),
   'utf8',
 )
 const typography = source('./typography.css')
-const globalStyles = source('./styles.css')
+const globalStyles = readGlobalStyles()
 const appSelect = source('./components/ui/UiSelect.vue')
 const settingsModal = source('./components/SettingsModal.vue')
 

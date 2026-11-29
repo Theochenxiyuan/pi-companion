@@ -1,0 +1,19 @@
+/* Assistant markdown typography, lists, code blocks, and tables. */
+.markdown-body { color: var(--color-text-strong); font-size: var(--font-size-body-lg); line-height: var(--line-height-reading); overflow-wrap: anywhere; }
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body > :last-child { margin-bottom: 0; }
+.markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body blockquote { margin: 0 0 var(--space-3); }
+.markdown-body ul, .markdown-body ol { padding-left: var(--space-5); }
+.markdown-body li + li { margin-top: var(--space-1); }
+.markdown-body h1, .markdown-body h2, .markdown-body h3 { margin: var(--space-5) 0 var(--space-3); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
+.markdown-body h1 { font-size: var(--font-size-title-lg); }
+.markdown-body h2 { font-size: var(--font-size-title-md); }
+.markdown-body h3 { font-size: var(--font-size-body-lg); }
+.markdown-body code { padding: 2px var(--space-1); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xs); background: var(--color-bg-surface); color: var(--color-text-strong); font: var(--font-size-body-sm) var(--font-family-mono); }
+.markdown-body pre { overflow-x: auto; padding: var(--space-3) var(--space-3); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-subtle); }
+.markdown-body pre code { padding: 0; border: 0; background: transparent; }
+.markdown-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.markdown-body th, .markdown-body td { padding: var(--space-1) var(--space-2); text-align: left; white-space: nowrap; }
+.markdown-body blockquote { padding-left: var(--space-3); border-left: 2px solid var(--color-border-default); color: var(--color-text-secondary); }
+.markdown-body a { color: var(--color-info-text); text-decoration: none; }
+.markdown-body a:hover { text-decoration: underline; }

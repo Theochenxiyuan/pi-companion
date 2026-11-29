@@ -6,11 +6,9 @@ import {
   MIN_CONVERSATION_WIDTH,
   resolveWorkspaceLayout,
 } from './utils/responsiveLayout'
+import { readGlobalStyles } from './test/readGlobalStyles'
 
-const styles = readFileSync(
-  resolve(process.cwd(), 'src/styles.css'),
-  'utf8',
-)
+const styles = readGlobalStyles()
 const settingsModal = readFileSync(
   resolve(process.cwd(), 'src/components/SettingsModal.vue'),
   'utf8',

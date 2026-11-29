@@ -1,17 +1,16 @@
 import { shallowMount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import ConversationRun from './ConversationRun.vue'
 import ToolWorkItem from './ToolWorkItem.vue'
 import type { TaskRunSnapshot, TranscriptBlock } from '@/types/bridge'
 import { setLocale } from '@/i18n'
+import { readGlobalStyles } from '@/test/readGlobalStyles'
 
 const VirtualListStub = {
   props: ['items'],
   template: '<div><template v-for="item in items" :key="item.key"><slot :item="item" /></template></div>',
 }
-const globalStyles = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+const globalStyles = readGlobalStyles()
 
 afterEach(() => {
   setLocale('zh-CN')

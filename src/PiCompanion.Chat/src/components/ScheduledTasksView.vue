@@ -134,13 +134,13 @@ function isPending(scheduledTask: ScheduledTask) {
 </template>
 
 <style scoped>
-.scheduled-task-create { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; }
+.scheduled-task-create { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .scheduled-task-create svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
 .scheduled-task-create:hover { border-color: var(--color-border-strong); background: var(--color-bg-hover); color: var(--color-text-primary); }
-.scheduled-task-empty { display: grid; width: min(100%, var(--management-content-width)); flex: 1; place-items: center; align-content: center; gap: 10px; margin: 0 auto; color: var(--color-text-secondary); text-align: center; }
+.scheduled-task-empty { display: grid; width: min(100%, var(--management-content-width)); flex: 1; place-items: center; align-content: center; gap: var(--space-3); margin: 0 auto; color: var(--color-text-secondary); text-align: center; }
 .scheduled-task-empty h1, .scheduled-task-empty p { margin: 0; }
 .scheduled-task-empty h1 { color: var(--color-text-primary); font-size: var(--font-size-title-md); font-weight: var(--font-weight-semibold); }
 .scheduled-task-empty p { font-size: var(--font-size-body-sm); }
-.scheduled-task-empty > div { display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid var(--color-border-subtle); border-radius: 14px; background: var(--color-bg-subtle); }
+.scheduled-task-empty > div { display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); background: var(--color-bg-subtle); }
 .scheduled-task-empty svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 </style>

@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { TaskTemplate } from '@/types/bridge'
 import TaskTemplatePicker from './TaskTemplatePicker.vue'
+import { readGlobalStyles } from '@/test/readGlobalStyles'
 
-const styles = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+const styles = readGlobalStyles()
 const uiStyles = readFileSync(resolve(process.cwd(), 'src/ui-components.css'), 'utf8')
 
 const timestamp = '2026-08-04T00:00:00.000Z'

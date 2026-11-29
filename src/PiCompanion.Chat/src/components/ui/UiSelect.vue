@@ -448,8 +448,8 @@ onBeforeUnmount(() => {
 .app-select { position: relative; min-width: 0; }
 .app-select-trigger {
   border: 1px solid var(--color-border-subtle); width: 100%; min-height: 29px; color: var(--color-text-secondary);
-  cursor: pointer; background: var(--color-bg-subtle); border-radius: 6px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 13px 5px 8px;
+  cursor: pointer; background: var(--color-bg-subtle); border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   font-size: var(--font-size-body-sm); font-weight: var(--font-weight-regular);
 }
 .app-select-trigger:hover, .app-select.open .app-select-trigger { color: var(--color-text-primary); border-color: var(--color-border-strong); }
@@ -467,30 +467,30 @@ onBeforeUnmount(() => {
 .app-select.open .app-select-trigger svg { transform: rotate(180deg); }
 .app-select-menu {
   position: fixed; z-index: var(--z-index-control-popup); width: max-content;
-  border: 1px solid var(--color-border-default); background: var(--color-bg-surface); border-radius: 7px; padding: 4px;
+  border: 1px solid var(--color-border-default); background: var(--color-bg-surface); border-radius: var(--radius-md); padding: var(--space-1);
   box-shadow: var(--shadow-popover); display: flex; max-height: min(320px, calc(100vh - 24px)); flex-direction: column;
 }
 .app-select-menu.searchable { min-width: min(220px, calc(100vw - 24px)); }
 .app-select-search {
-  box-sizing: border-box; width: calc(100% - 8px); flex: none; margin: 4px 4px 5px; padding: 7px 9px;
-  border: 1px solid var(--color-border-subtle); border-radius: 5px; background: var(--color-bg-subtle); color: var(--color-text-primary); font-size: var(--font-size-body-sm);
+  box-sizing: border-box; width: calc(100% - 8px); flex: none; margin: var(--space-1) var(--space-1) var(--space-1); padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); background: var(--color-bg-subtle); color: var(--color-text-primary); font-size: var(--font-size-body-sm);
 }
 .app-select-search:focus { border-color: var(--color-border-strong); }
 .app-select-search:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .app-select-options { min-height: 0; overflow-x: hidden; overflow-y: auto; }
-.app-select-group + .app-select-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--color-border-subtle); }
-.app-select-group-label { padding: 5px 8px 4px; color: var(--color-text-secondary); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); }
+.app-select-group + .app-select-group { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--color-border-subtle); }
+.app-select-group-label { padding: var(--space-1) var(--space-2) var(--space-1); color: var(--color-text-secondary); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); }
 :global(:lang(en)) .app-select-group-label { letter-spacing: .025em; }
 .app-select-option {
   border: 0; width: 100%; min-width: 94px; color: var(--color-text-secondary); cursor: pointer; text-align: left;
-  background: transparent; border-radius: 5px; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 6px 8px; font-size: var(--font-size-body-sm);
+  background: transparent; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-3); padding: var(--space-2) var(--space-2); font-size: var(--font-size-body-sm);
 }
 .app-select-option:hover, .app-select-option.highlighted, .app-select-option.selected { color: var(--color-text-primary); background: var(--color-bg-hover); }
 .app-select-option.highlighted { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 .app-select-option.danger { color: var(--color-danger-text); }
 .app-select-option.danger:hover, .app-select-option.danger.highlighted, .app-select-option.danger.selected { color: var(--color-danger-text-strong); background: var(--color-danger-surface); }
-.app-select-empty { padding: 12px 8px; color: var(--color-text-tertiary); font-size: var(--font-size-caption); text-align: center; }
+.app-select-empty { padding: var(--space-3) var(--space-2); color: var(--color-text-tertiary); font-size: var(--font-size-caption); text-align: center; }
 .app-select-option svg {
   fill: none; stroke: currentColor; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round;
   flex: none; width: 12px; height: 12px;

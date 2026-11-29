@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）、阶段 2（`56d6c3f`、`1143a23`）与阶段 3（`893cbcc`、`851b4c1`）已全部提交；阶段 4 **批次 A**（Token 源扩展 + WPF 桌面壳：UI-406 WPF、UI-411、UI-412、UI-413）与 **批次 B**（Vue 语义色、z-index、浅色阴影/滤镜、高对比度、中文字距/行高、加载动效、杂项与本地化：UI-403～UI-409、UI-414、UI-415）已实施（见 7.4 实施记录），阶段 4 **批次 C**（`styles.css` 清理与拆分、间距/圆角收敛及 7.3 stylelint 护栏：UI-401、UI-402、UI-410）仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）、阶段 2（`56d6c3f`、`1143a23`）、阶段 3（`893cbcc`、`851b4c1`）与阶段 4（批次 A、批次 B、批次 C：UI-401～UI-415 与 7.3 护栏）已全部实施（见 7.4 实施记录）。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -293,23 +293,27 @@
 
 ### 7.4 实施记录
 
-阶段 4 按 **批次 A（Token 源扩展 + WPF 桌面壳）→ 批次 B（Vue 语义色/阴影/高对比度/排版/杂项/本地化）→ 批次 C（`styles.css` 拆分 + 间距/圆角收敛 + 7.3 护栏）** 推进。批次 A 与批次 B 已实施：
+阶段 4（批次 A、批次 B、批次 C：UI-401～UI-415 及 7.3 护栏）已全部实施：
 
 | ID | 状态 | 实施说明 |
 | --- | --- | --- |
 | Token 源扩展 | ✅ | 在 `design/design-tokens.json` 与 `scripts/generate-design-tokens.mjs` 中补齐中文字体回退与 `medium: 600`（UI-407）、完整 `zIndices` 层级表（UI-403）、扩展语义色角色（UI-404）、深浅主题独立 `--shadow-*` 与 WPF `ShadowOpacity`（UI-405）、`motionDurations.spin`（750ms）与 `pulse`（1600ms）（UI-409）、选区色 `selectionBg`（UI-414），并生成 WPF `Thickness` 与 `Duration` 资源及 C# `GeneratedDesignTokens.Motion*` 常量 |
+| UI-401 | ✅ | 将 Vue 全局与组件样式中 1,164 处非零间距（`gap` / `padding` / `margin`）统一收敛至 4px 网格 `--space-*` token（仅保留 `0`/`1px`/`2px` 微调与 `clamp`/`calc` 动态表达式），并通过 `scripts/lint-styles.mjs` 防止新增非标间距 |
+| UI-402 | ✅ | 将 Vue 全局与组件样式中 250 处 `border-radius` 全部收敛至 `--radius-xs..xl` 与 `--radius-round`（0 处非 token 圆角） |
 | UI-403 | ✅ | 移除 `styles.css` 私有 `--z-index-*` 声明，全量改用 `component-tokens.css` 生成的层级 token；清除 `styles.css`、`SettingsModal`、`SkillManagementModal`、`SkillsView` 全部硬编码 `z-index`（局部堆叠上下文 `0`/`1`/`2` 除外），技能弹窗与确认层正确置于右键菜单之上 |
 | UI-404 | ✅ | 将 Vue 样式与组件内全部 447 处 `--color-tone-N` 原始灰阶引用迁移为语境匹配的语义色角色（`--color-bg-*`、`--color-border-*`、`--color-text-*`、`--color-accent*`），实现 0 处直接灰阶引用 |
 | UI-405 | ✅ | 移除 `styles.css` 私有 `--shadow-*` 声明与全部复用 `--color-overlay*` 的手写阴影，统一使用深浅主题独立生成的 `--shadow-popover-subtle` / `--shadow-popover` / `--shadow-dialog` / `--shadow-toast`；移除 `UiSelect`、`styles.css` 的 `filter: invert(.6)` 与 `SkillsView` 的 `filter: brightness(1.08)`，改用语义警告强调色 |
-| UI-406 | ✅ | WPF：`ThemeManager` 监听 `SystemParameters.StaticPropertyChanged`（`HighContrast`）并映射到 `SystemColors`、关闭高对比度阴影，`MainWindow` 交还 DWM 默认色；Vue：在 `ui-components.css` 与 `styles.css` 补齐 `@media (forced-colors: active)` 高对比度边框、选中态、开关、状态点与 `Highlight` 焦点环规则 |
-| UI-407 | ✅ | `sans` / `mono` 字体栈补齐 `"Microsoft YaHei UI"` / `"PingFang SC"` 中文回退，`--font-weight-medium` 调整为 `600`，`styles.css` 将 `font-synthesis: none` 调整为 `font-synthesis: weight` |
+| UI-406 | ✅ | WPF：`ThemeManager` 监听 `SystemParameters.StaticPropertyChanged`（`HighContrast`）并映射到 `SystemColors`、关闭高对比度阴影，`MainWindow` 交还 DWM 默认色；Vue：在 `ui-components.css` 与 `styles/responsive.css` 补齐 `@media (forced-colors: active)` 高对比度边框、选中态、开关、状态点与 `Highlight` 焦点环规则 |
+| UI-407 | ✅ | `sans` / `mono` 字体栈补齐 `"Microsoft YaHei UI"` / `"PingFang SC"` 中文回退，`--font-weight-medium` 调整为 `600`，`styles/layout.css` 将 `font-synthesis: none` 调整为 `font-synthesis: weight` |
 | UI-408 | ✅ | 在 `:root` 声明 `line-height: var(--line-height-body)`，并将 21 处硬编码行高收敛为 `--line-height-*` token；将中文标题与小节标签的大字距、`uppercase` 及负字距限定到 `:lang(en)` 下生效 |
-| UI-409 | ✅ | 将 `ui-components.css`（`.ui-spinner` / `.ui-button-spinner`）、`ContextSessionPanel`、`SettingsModal` 的旋转动效统一迁移至 `var(--motion-duration-spin)`（750ms），`styles.css` 文件树加载脉冲迁移至 `var(--motion-duration-pulse)`（1600ms） |
+| UI-409 | ✅ | 将 `ui-components.css`（`.ui-spinner` / `.ui-button-spinner`）、`ContextSessionPanel`、`SettingsModal` 的旋转动效统一迁移至 `var(--motion-duration-spin)`（750ms），`styles/inspector.css` 文件树加载脉冲迁移至 `var(--motion-duration-pulse)`（1600ms） |
+| UI-410 | ✅ | 删除 `styles.css` 全部 7 个死类与 2 个死变量、合并重复选择器、消除全部 4 处补丁性 `!important` 与 2 处硬编码 `120ms` 过渡；按 UI 领域拆分为 `src/styles/` 下 10 个带注释的模块文件（`layout`、`inspector`、`sidebar`、`dialogs`、`management`、`chat`、`markdown`、`chat-run-and-composer`、`templates-and-schedules`、`responsive`），`styles.css` 保留为统一入口 barrel |
 | UI-411 | ✅ | 为 `DesignTokens.xaml` 生成 `SpacingThickness*`、`Padding*`、`Margin*` 与 `MotionDuration*` 资源；将 `RoundedGrowingTextBox`、`SkillSuggestionPopupBorderStyle`/`SkillSuggestionListStyle`/`SkillSuggestionItemTemplate`、`ConfirmationOverlayBorderStyle`/`ConfirmationCardBorderStyle` 共享模板迁入 `App.xaml`；将 `App.xaml`、`MainWindow.xaml`、`MonitorWindow.xaml`、`PromptComposerWindow.xaml` 的非标圆角/间距/控件高收敛至 token |
 | UI-412 | ✅ | `ThemeManager` 动态维护冻结的 `TooltipShadowEffect`/`PopupShadowEffect`/`CardShadowEffect`/`DialogShadowEffect` 资源，清除 XAML 全部 `Color="{StaticResource ColorShadow}"`；`MonitorWindow` 结果卡与状态点改为 `SetResourceReference` 并在 `ThemeChanged` 时刷新任务选择器与图标；`MainWindow` DWM 标题栏颜色改为经 `ColorDesignTokens` 从 `GeneratedDesignTokens.For(theme)` 计算；`ColorDesignTokens.IconSurface`/`IconForeground` 与 `PiAppIcon`/`TrayIconService` 改为按当前主题动态刷新 |
 | UI-413 | ✅ | 新增 `DesktopMotionPreferences` 统一聚合全局动画开关与 `SystemParameters.ClientAreaAnimation` 并订阅 `SystemParameters.StaticPropertyChanged` 即时启停主窗口加载动画、Composer 启动动画与 Monitor 无限循环状态动画；将动画开关提升至 `GeneralSettings.AnimationsEnabled`（兼容迁移旧 `Monitor.AnimationsEnabled`）并移至设置「常规 → 外观」；`App.xaml` 下拉箭头旋转与 `MonitorWindow` 任务选择器 Popup 淡入均接入 `DesktopMotionPreferences`；WPF 动效时长统一收敛到 `GeneratedDesignTokens.Motion*` 刻度 |
 | UI-414 | ✅ | 新增主题化 `::selection` 样式；Vue 与 WPF 滚动条均放宽至 `10px`；全部禁用光标统一收敛为 `cursor: default`（0 处 `not-allowed`） |
 | UI-415 | ✅ | `McpSettings` 导入按钮改为参数化词条（单/复数）；`SettingsModal` 与 `TaskManagementView` 搜索大小写折叠改用 `toLocaleLowerCase(locale.value)`；`WorkspaceGitPanel` 提交日期改用 `Intl.DateTimeFormat(locale.value, ...)` 并本地化 `detached`；`ContextSessionPanel` 成本改为 `Intl.NumberFormat(locale.value, { style: 'currency', currency: 'USD' })` 并本地化底部 `Session` 标识 |
+| 7.3 护栏 | ✅ | 新增零依赖样式检查器 `scripts/lint-styles.mjs`（约束 `border-radius`、`z-index`、`transition-duration`、`spacing`、原始颜色与 `--color-tone-N`、`!important` 白名单、`outline: 0/none`、ID 选择器特异性等），接入 `npm run lint:styles`、`npm run build` 与 `scripts/build.ps1` 与 token `--check` 并列执行，并在 `ui-component-boundaries.acceptance.test.ts` 中同步断言 |
 
 ---
 

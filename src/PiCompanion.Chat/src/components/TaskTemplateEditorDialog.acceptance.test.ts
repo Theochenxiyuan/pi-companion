@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import TaskTemplateEditorDialog from './TaskTemplateEditorDialog.vue'
+import { readGlobalStyles } from '@/test/readGlobalStyles'
 
-const styles = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+const styles = readGlobalStyles()
 
 describe('TaskTemplateEditorDialog', () => {
   it('gives every native form control the same styled surface', () => {
