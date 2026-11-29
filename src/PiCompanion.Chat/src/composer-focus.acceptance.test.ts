@@ -58,7 +58,9 @@ describe('Prompt Composer foreground focus', () => {
       /private void OnPreviewKeyDown[\s\S]*?private void OnClosing/u,
     )?.[0]
 
-    expect(fullAccessOverlay).toContain('KeyboardNavigation.TabNavigation="Cycle"')
+    expect(desktopStyles).toContain('<Style x:Key="ConfirmationOverlayBorderStyle" TargetType="Border">')
+    expect(desktopStyles).toContain('<Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />')
+    expect(fullAccessOverlay).toContain('Style="{StaticResource ConfirmationOverlayBorderStyle}"')
     expect(fullAccessOverlay).toContain('x:Name="FullAccessCancelButton"')
     expect(composerCode).toContain('FullAccessCancelButton.Focus()')
     expect(previewKeyDown).toMatch(

@@ -66,22 +66,37 @@
   --color-highlight-subtle: rgb(255 255 255 / 7%);
   --color-control-ink-muted: rgb(20 20 20 / 28%);
   --color-success-halo: rgb(114 169 135 / 11%);
+  --color-selection-bg: rgb(244 244 244 / 22%);
+
+  --shadow-popover-subtle: 0 12px 30px rgb(0 0 0 / 48%);
+  --shadow-popover: 0 16px 45px rgb(0 0 0 / 64%);
+  --shadow-dialog: 0 28px 90px rgb(0 0 0 / 72%);
+  --shadow-toast: 0 18px 55px rgb(0 0 0 / 64%);
 
   --color-running: var(--color-info);
 
   --color-bg-canvas: var(--color-tone-1);
   --color-bg-sidebar: var(--color-tone-2);
+  --color-bg-subtle: var(--color-tone-2);
   --color-bg-surface: var(--color-tone-3);
+  --color-bg-input: var(--color-tone-3);
   --color-bg-elevated: var(--color-tone-4);
+  --color-bg-popover: var(--color-tone-4);
   --color-bg-hover: var(--color-tone-5);
   --color-bg-active: var(--color-tone-6);
+  --color-bg-selected: var(--color-tone-7);
   --color-border-subtle: var(--color-tone-6);
+  --color-border-muted: var(--color-tone-7);
   --color-border-default: var(--color-tone-8);
   --color-border-strong: var(--color-tone-9);
+  --color-border-emphasis: var(--color-tone-10);
   --color-focus-ring: var(--color-tone-12);
   --color-text-primary: var(--color-tone-15);
+  --color-text-strong: var(--color-tone-14);
+  --color-text-subtle: var(--color-tone-13);
   --color-text-secondary: var(--color-tone-12);
   --color-text-tertiary: var(--color-tone-11);
+  --color-text-muted: var(--color-tone-11);
   --color-text-disabled: var(--color-tone-10);
   --color-text-inverse: var(--color-tone-1);
   --color-text-bright: var(--color-tone-16);
@@ -151,12 +166,18 @@
   --color-workspace-green: #15803d;
   --color-workspace-teal: #0f766e;
 
-  --color-overlay-subtle: rgb(0 0 0 / 48%);
-  --color-overlay: rgb(0 0 0 / 64%);
-  --color-overlay-strong: rgb(0 0 0 / 72%);
+  --color-overlay-subtle: rgb(0 0 0 / 16%);
+  --color-overlay: rgb(0 0 0 / 28%);
+  --color-overlay-strong: rgb(0 0 0 / 38%);
   --color-overlay-solid: rgb(11 11 11 / 88%);
   --color-on-overlay: #f4f4f4;
   --color-highlight-subtle: rgb(0 0 0 / 5%);
   --color-control-ink-muted: rgb(247 247 247 / 34%);
   --color-success-halo: rgb(47 111 69 / 11%);
+  --color-selection-bg: rgb(17 17 17 / 16%);
+
+  --shadow-popover-subtle: 0 8px 24px rgb(0 0 0 / 10%);
+  --shadow-popover: 0 12px 32px rgb(0 0 0 / 14%);
+  --shadow-dialog: 0 20px 56px rgb(0 0 0 / 20%);
+  --shadow-toast: 0 12px 36px rgb(0 0 0 / 16%);
 }

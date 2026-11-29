@@ -3,12 +3,12 @@
   "typography": {
     "families": {
       "sans": {
-        "css": "\"Segoe UI Variable Text\", \"Segoe UI\", sans-serif",
-        "wpf": "Segoe UI Variable Text, Segoe UI"
+        "css": "\"Segoe UI Variable Text\", \"Segoe UI\", \"Microsoft YaHei UI\", \"PingFang SC\", sans-serif",
+        "wpf": "Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
       },
       "mono": {
-        "css": "\"Cascadia Mono\", \"Consolas\", monospace",
-        "wpf": "Cascadia Mono, Consolas"
+        "css": "\"Cascadia Mono\", \"Consolas\", \"Microsoft YaHei UI\", monospace",
+        "wpf": "Cascadia Mono, Consolas, Microsoft YaHei UI"
       },
       "brand": {
         "css": "\"Georgia\", serif",
@@ -37,7 +37,7 @@
     "weights": {
       "light": 300,
       "regular": 400,
-      "medium": 550,
+      "medium": 600,
       "semibold": 600,
       "bold": 700
     },
@@ -81,28 +81,49 @@
     "motionDurations": {
       "fast": 120,
       "normal": 180,
-      "slow": 240
+      "slow": 240,
+      "spin": 750,
+      "pulse": 1600
     },
     "zIndices": {
+      "sticky": 10,
+      "chrome": 20,
+      "topbar": 30,
+      "dropdown": 40,
       "popover": 1000,
       "dialog": 1100,
-      "toast": 1200
+      "confirm": 1150,
+      "toast": 1200,
+      "priority": 1300,
+      "notice": 1400,
+      "editor": 1450,
+      "controlPopup": 1600,
+      "top": 2400
     }
   },
   "semanticRoles": {
     "bgCanvas": "tone-1",
     "bgSidebar": "tone-2",
+    "bgSubtle": "tone-2",
     "bgSurface": "tone-3",
+    "bgInput": "tone-3",
     "bgElevated": "tone-4",
+    "bgPopover": "tone-4",
     "bgHover": "tone-5",
     "bgActive": "tone-6",
+    "bgSelected": "tone-7",
     "borderSubtle": "tone-6",
+    "borderMuted": "tone-7",
     "borderDefault": "tone-8",
     "borderStrong": "tone-9",
+    "borderEmphasis": "tone-10",
     "focusRing": "tone-12",
     "textPrimary": "tone-15",
+    "textStrong": "tone-14",
+    "textSubtle": "tone-13",
     "textSecondary": "tone-12",
     "textTertiary": "tone-11",
+    "textMuted": "tone-11",
     "textDisabled": "tone-10",
     "textInverse": "tone-1",
     "textBright": "tone-16",
@@ -186,10 +207,19 @@
         "onOverlay": "#f4f4f4",
         "highlightSubtle": "rgb(255 255 255 / 7%)",
         "controlInkMuted": "rgb(20 20 20 / 28%)",
-        "successHalo": "rgb(114 169 135 / 11%)"
+        "successHalo": "rgb(114 169 135 / 11%)",
+        "selectionBg": "rgb(244 244 244 / 22%)"
+      },
+      "shadows": {
+        "popoverSubtle": "0 12px 30px rgb(0 0 0 / 48%)",
+        "popover": "0 16px 45px rgb(0 0 0 / 64%)",
+        "dialog": "0 28px 90px rgb(0 0 0 / 72%)",
+        "toast": "0 18px 55px rgb(0 0 0 / 64%)"
       },
       "desktop": {
         "shadow": "#050505",
+        "shadowOpacity": 0.42,
+        "shadowOpacitySubtle": 0.34,
         "glassWindow": "#f20b0b0b",
         "glassPanel": "#b20b0b0b",
         "accentHalo": "#20f4f4f4",
@@ -263,17 +293,26 @@
         "teal": "#0f766e"
       },
       "effects": {
-        "overlaySubtle": "rgb(0 0 0 / 48%)",
-        "overlay": "rgb(0 0 0 / 64%)",
-        "overlayStrong": "rgb(0 0 0 / 72%)",
+        "overlaySubtle": "rgb(0 0 0 / 16%)",
+        "overlay": "rgb(0 0 0 / 28%)",
+        "overlayStrong": "rgb(0 0 0 / 38%)",
         "overlaySolid": "rgb(11 11 11 / 88%)",
         "onOverlay": "#f4f4f4",
         "highlightSubtle": "rgb(0 0 0 / 5%)",
         "controlInkMuted": "rgb(247 247 247 / 34%)",
-        "successHalo": "rgb(47 111 69 / 11%)"
+        "successHalo": "rgb(47 111 69 / 11%)",
+        "selectionBg": "rgb(17 17 17 / 16%)"
+      },
+      "shadows": {
+        "popoverSubtle": "0 8px 24px rgb(0 0 0 / 10%)",
+        "popover": "0 12px 32px rgb(0 0 0 / 14%)",
+        "dialog": "0 20px 56px rgb(0 0 0 / 20%)",
+        "toast": "0 12px 36px rgb(0 0 0 / 16%)"
       },
       "desktop": {
         "shadow": "#202020",
+        "shadowOpacity": 0.18,
+        "shadowOpacitySubtle": 0.14,
         "glassWindow": "#f2f7f7f7",
         "glassPanel": "#d9ffffff",
         "accentHalo": "#20202020",

@@ -15,14 +15,12 @@
         WindowStartupLocation="Manual"
         PreviewKeyDown="OnPreviewKeyDown"
         Closing="OnClosing">
-    <Border Margin="10"
+    <Border Margin="{StaticResource SpacingThickness2}"
             Background="{DynamicResource SurfaceBrush}"
             BorderBrush="{DynamicResource StrokeBrush}"
             BorderThickness="1"
-            CornerRadius="14">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity="0.38" Color="{StaticResource ColorShadow}" />
-        </Border.Effect>
+            CornerRadius="{StaticResource RadiusXl}"
+            Effect="{DynamicResource CardShadowEffect}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -38,24 +36,24 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
-                        <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource AccentBrush}">
+                        <Border Width="{StaticResource ControlHeightMd}" Height="{StaticResource ControlHeightMd}" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource AccentBrush}">
                             <TextBlock Text="π" FontFamily="{StaticResource TypographyFontBrand}" FontSize="{StaticResource TypographySizeTitleLarge}" FontWeight="{StaticResource TypographyWeightBold}" Foreground="{DynamicResource TextInverseBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <StackPanel Margin="11,0,0,0">
+                        <StackPanel Margin="12,0,0,0">
                             <TextBlock Text="快捷任务入口" FontSize="{StaticResource TypographySizeTitleSmall}" FontWeight="{StaticResource TypographyWeightSemibold}" />
                             <TextBlock Text="来自资源管理器的目录任务" Margin="0,2,0,0" FontSize="{StaticResource TypographySizeCaption}"
                                        Foreground="{DynamicResource TextMutedBrush}" />
                         </StackPanel>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Content="×" Style="{StaticResource GhostButton}" Margin="0,0,10,0"
+                    <Button Grid.Column="1" Content="×" Style="{StaticResource GhostButton}" Margin="0,0,12,0"
                             FontSize="{StaticResource TypographySizeTitleLarge}" Click="OnCancelClick" ToolTip="取消 (Esc)"
                             AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" />
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" Margin="24,14,24,18">
+            <Grid Grid.Row="1" Margin="24,16,24,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -66,10 +64,10 @@
 
                 <StackPanel Grid.Row="0">
                     <TextBlock Text="工作目录" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Border Margin="0,7,0,0" Padding="12,10" CornerRadius="8"
+                    <Border Margin="{StaticResource MarginFieldTop}" Padding="{StaticResource PaddingControl}" CornerRadius="{StaticResource RadiusMd}"
                             Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
                         <DockPanel>
-                            <TextBlock Text="⌂" FontSize="{StaticResource TypographySizeBody}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,9,0" />
+                            <TextBlock Text="⌂" FontSize="{StaticResource TypographySizeBody}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,0" />
                             <TextBlock x:Name="WorkingDirectoryText" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -77,9 +75,9 @@
                     </Border>
                 </StackPanel>
 
-                <StackPanel Grid.Row="1" Margin="0,14,0,0">
+                <StackPanel Grid.Row="1" Margin="{StaticResource MarginSectionTop}">
                     <TextBlock Text="附件" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Border Margin="0,7,0,0" Height="52" Padding="10,8" CornerRadius="8"
+                    <Border Margin="{StaticResource MarginFieldTop}" Height="52" Padding="8,8" CornerRadius="{StaticResource RadiusMd}"
                              Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
                         <Grid x:Name="AttachmentContentHost"
                               ClipToBounds="True"
@@ -112,9 +110,9 @@
                                         <DataTemplate>
                                             <Border x:Name="AttachmentChip"
                                                     Width="164"
-                                                    Height="34"
-                                                    Padding="7,4"
-                                                    CornerRadius="6"
+                                                    Height="{StaticResource ControlHeightMd}"
+                                                    Padding="{StaticResource PaddingCompact}"
+                                                    CornerRadius="{StaticResource RadiusSm}"
                                                     Background="{DynamicResource RaisedBrush}"
                                                     BorderBrush="{DynamicResource StrokeBrush}"
                                                     BorderThickness="1">
@@ -185,8 +183,8 @@
                                 <Button x:Name="AttachmentOverflowButton"
                                         Grid.Column="1"
                                         MinWidth="44"
-                                        Height="34"
-                                        Padding="8,4"
+                                        Height="{StaticResource ControlHeightMd}"
+                                        Padding="{StaticResource PaddingCompact}"
                                         Style="{StaticResource SecondaryButton}"
                                         FontSize="{StaticResource TypographySizeCaption}"
                                         FontWeight="{StaticResource TypographyWeightSemibold}"
@@ -196,21 +194,19 @@
                                 <Popup x:Name="AttachmentOverflowPopup"
                                        PlacementTarget="{Binding ElementName=AttachmentOverflowButton}"
                                        Placement="Bottom"
-                                       VerticalOffset="6"
+                                       VerticalOffset="8"
                                        AllowsTransparency="True"
                                        StaysOpen="False">
                                     <Border Width="380"
                                             MaxHeight="290"
-                                            Padding="10"
+                                            Padding="{StaticResource SpacingThickness3}"
                                             Background="{DynamicResource ElevatedBrush}"
                                             BorderBrush="{DynamicResource StrokeBrush}"
                                             BorderThickness="1"
-                                            CornerRadius="9">
-                                        <Border.Effect>
-                                            <DropShadowEffect BlurRadius="18" ShadowDepth="5" Opacity="0.34" Color="{StaticResource ColorShadow}" />
-                                        </Border.Effect>
+                                            CornerRadius="{StaticResource RadiusMd}"
+                                            Effect="{DynamicResource PopupShadowEffect}">
                                         <DockPanel>
-                                            <Grid DockPanel.Dock="Top" Margin="2,0,2,8">
+                                            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -232,13 +228,13 @@
                                                 <ItemsControl x:Name="AllAttachmentItems">
                                                     <ItemsControl.ItemContainerStyle>
                                                         <Style TargetType="ContentPresenter">
-                                                            <Setter Property="Margin" Value="0,0,0,5" />
+                                                            <Setter Property="Margin" Value="0,0,0,4" />
                                                         </Style>
                                                     </ItemsControl.ItemContainerStyle>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Padding="8,6"
-                                                                    CornerRadius="6"
+                                                            <Border Padding="{StaticResource PaddingCompact}"
+                                                                    CornerRadius="{StaticResource RadiusSm}"
                                                                     Background="{DynamicResource RaisedBrush}"
                                                                     BorderBrush="{DynamicResource StrokeBrush}"
                                                                     BorderThickness="1">
@@ -310,7 +306,7 @@
                     </Border>
                 </StackPanel>
 
-                <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid Grid.Row="2" Margin="{StaticResource MarginSectionTop}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -328,41 +324,39 @@
                         <Button x:Name="TaskTemplateButton"
                                 Grid.Column="1"
                                 Content="任务模板 ▾"
-                                Margin="0,-5,0,-4"
-                                Padding="8,4"
+                                Margin="0,-4,0,-4"
+                                Padding="{StaticResource PaddingCompact}"
                                 Style="{StaticResource GhostButton}"
                                 Click="OnTaskTemplateButtonClick" />
                         <Popup x:Name="TaskTemplatePopup"
                                PlacementTarget="{Binding ElementName=TaskTemplateButton}"
                                Placement="Bottom"
-                               VerticalOffset="6"
+                               VerticalOffset="8"
                                AllowsTransparency="True"
                                StaysOpen="False">
                             <Border Width="500"
                                     MaxHeight="390"
-                                    Padding="7"
+                                    Padding="{StaticResource SpacingThickness2}"
                                     Background="{DynamicResource ElevatedBrush}"
                                     BorderBrush="{DynamicResource StrokeBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="9">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="18" ShadowDepth="5" Opacity="0.34" Color="{StaticResource ColorShadow}" />
-                                </Border.Effect>
+                                    CornerRadius="{StaticResource RadiusMd}"
+                                    Effect="{DynamicResource PopupShadowEffect}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom"
-                                               Margin="9,7,9,5"
+                                               Margin="8,8,8,4"
                                                Text="选择模板后会填入草稿，不会立即运行"
                                                FontSize="{StaticResource TypographySizeCaption}"
                                                Foreground="{DynamicResource TextMutedBrush}" />
-                                    <Grid DockPanel.Dock="Top" Margin="4,3,4,7">
+                                    <Grid DockPanel.Dock="Top" Margin="4,4,4,8">
                                         <TextBox x:Name="TaskTemplateSearchBox"
                                                  Style="{StaticResource ComboBoxSearchTextBox}"
                                                  AutomationProperties.Name="搜索任务模板"
-                                                 Padding="9,7"
+                                                 Padding="{StaticResource PaddingCompact}"
                                                  FontSize="{StaticResource TypographySizeBodySmall}"
                                                  TextChanged="OnTaskTemplateSearchTextChanged"
                                                  PreviewKeyDown="OnTaskTemplateSearchPreviewKeyDown" />
-                                        <TextBlock Margin="10,0"
+                                        <TextBlock Margin="8,0"
                                                    VerticalAlignment="Center"
                                                    IsHitTestVisible="False"
                                                    Text="搜索任务模板"
@@ -392,8 +386,8 @@
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
                                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                                <Setter Property="Margin" Value="0,0,0,5" />
-                                                <Setter Property="Padding" Value="10,8" />
+                                                <Setter Property="Margin" Value="0,0,0,4" />
+                                                <Setter Property="Padding" Value="{StaticResource PaddingControl}" />
                                                 <Setter Property="MaxHeight" Value="64" />
                                                 <Setter Property="Cursor" Value="Hand" />
                                                 <Setter Property="FocusVisualStyle" Value="{StaticResource RoundedFocusVisual}" />
@@ -405,7 +399,7 @@
                                                                     Background="Transparent"
                                                                     BorderBrush="{DynamicResource StrokeBrush}"
                                                                     BorderThickness="1"
-                                                                    CornerRadius="7">
+                                                                    CornerRadius="{StaticResource RadiusSm}">
                                                                 <ContentPresenter />
                                                             </Border>
                                                             <ControlTemplate.Triggers>
@@ -486,11 +480,10 @@
                             </Border>
                         </Popup>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="0,7,0,0">
+                    <Grid Grid.Row="1" Margin="{StaticResource MarginFieldTop}">
                         <TextBox x:Name="PromptTextBox"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"
-                                 VerticalScrollBarVisibility="Auto"
+                                 Style="{StaticResource RoundedGrowingTextBox}"
+                                 MaxHeight="Infinity"
                                  AutomationProperties.LabeledBy="{Binding ElementName=PromptLabel}"
                                  AutomationProperties.Name="任务描述"
                                  FontSize="{StaticResource TypographySizeBody}"
@@ -499,82 +492,40 @@
                         <Popup x:Name="SkillSuggestionPopup"
                                PlacementTarget="{Binding ElementName=PromptTextBox}"
                                Placement="Top"
-                               VerticalOffset="-7"
+                               VerticalOffset="-8"
                                AllowsTransparency="True"
                                StaysOpen="False">
                             <Border Width="520"
                                     MaxHeight="286"
-                                    Padding="6"
-                                    Background="{DynamicResource ElevatedBrush}"
-                                    BorderBrush="{DynamicResource StrokeBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="9">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="18" ShadowDepth="5" Opacity="0.34" Color="{StaticResource ColorShadow}" />
-                                </Border.Effect>
+                                    Style="{StaticResource SkillSuggestionPopupBorderStyle}">
                                 <DockPanel>
                                     <TextBlock x:Name="SkillSuggestionStatus"
                                                DockPanel.Dock="Bottom"
-                                               Margin="9,6,9,5"
+                                               Margin="8,8,8,4"
                                                Text="选择后将插入标准 /skill: 技能调用"
                                                FontSize="{StaticResource TypographySizeCaption}"
                                                Foreground="{DynamicResource TextMutedBrush}" />
                                     <ListBox x:Name="SkillSuggestionList"
                                              MaxHeight="228"
                                              AutomationProperties.Name="可用技能建议"
-                                             Background="Transparent"
-                                             BorderThickness="0"
-                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                                <Setter Property="Padding" Value="9,7" />
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Name}"
-                                                                   FontSize="{StaticResource TypographySizeBodySmall}"
-                                                                   FontWeight="{StaticResource TypographyWeightSemibold}" />
-                                                        <TextBlock Text="{Binding Description}"
-                                                                   Margin="0,2,0,0"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   FontSize="{StaticResource TypographySizeCaption}"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="{Binding KindLabel}"
-                                                               Margin="12,0,0,0"
-                                                               VerticalAlignment="Center"
-                                                               FontSize="{StaticResource TypographySizeCaption}"
-                                                               Foreground="{DynamicResource TextMutedBrush}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
+                                             Style="{StaticResource SkillSuggestionListStyle}" />
                                 </DockPanel>
                             </Border>
                         </Popup>
                     </Grid>
                 </Grid>
 
-                <Grid Grid.Row="3" Margin="0,12,0,0">
+                <Grid Grid.Row="3" Margin="{StaticResource MarginSectionTop}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock x:Name="ModelLabel" Text="模型" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <Grid Margin="0,7,0,0">
+                        <Grid Margin="{StaticResource MarginFieldTop}">
                             <ComboBox x:Name="ModelComboBox"
                                       Tag="Searchable"
                                       SelectedValuePath="Reference"
@@ -600,7 +551,7 @@
                                         <GroupStyle.HeaderTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding Name}"
-                                                           Margin="10,8,8,4"
+                                                           Margin="8,8,8,4"
                                                            FontSize="{StaticResource TypographySizeCaption}"
                                                            FontWeight="{StaticResource TypographyWeightSemibold}"
                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -610,7 +561,7 @@
                                 </ComboBox.GroupStyle>
                             </ComboBox>
                             <TextBlock x:Name="ModelPlaceholderText"
-                                       Margin="11,0,30,0"
+                                       Margin="12,0,32,0"
                                        VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Foreground="{DynamicResource TextMutedBrush}"
@@ -620,12 +571,12 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock x:Name="ThinkingLabel" Text="推理等级" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <Grid Margin="0,7,0,0">
+                        <Grid Margin="{StaticResource MarginFieldTop}">
                             <ComboBox x:Name="ThinkingComboBox"
                                       AutomationProperties.LabeledBy="{Binding ElementName=ThinkingLabel}"
                                       AutomationProperties.Name="推理等级" />
                             <TextBlock x:Name="ThinkingPlaceholderText"
-                                       Margin="11,0,30,0"
+                                       Margin="12,0,32,0"
                                        VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Foreground="{DynamicResource TextMutedBrush}"
@@ -636,7 +587,7 @@
                     <StackPanel Grid.Column="4">
                         <TextBlock x:Name="PermissionLabel" Text="权限" FontSize="{StaticResource TypographySizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox x:Name="PermissionComboBox"
-                                  Margin="0,7,0,0"
+                                  Margin="{StaticResource MarginFieldTop}"
                                   AutomationProperties.LabeledBy="{Binding ElementName=PermissionLabel}"
                                   AutomationProperties.Name="权限"
                                   SelectionChanged="OnPermissionSelectionChanged">
@@ -652,11 +603,11 @@
                     </StackPanel>
                 </Grid>
 
-                <Grid Grid.Row="4" Margin="0,14,0,0">
+                <Grid Grid.Row="4" Margin="{StaticResource MarginSectionTop}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid VerticalAlignment="Center" Margin="0,0,12,0">
@@ -694,7 +645,7 @@
                                 </Control.RenderTransform>
                             </Control>
                             <TextBlock x:Name="StartPendingText"
-                                       Margin="7,0,0,0"
+                                       Margin="8,0,0,0"
                                        Text="正在启动任务…"
                                        VerticalAlignment="Center"
                                        AutomationProperties.LiveSetting="Polite"
@@ -720,7 +671,7 @@
             <Thumb Grid.Row="1"
                    Width="20"
                    Height="20"
-                   Margin="0,0,6,6"
+                   Margin="0,0,4,4"
                    HorizontalAlignment="Right"
                    VerticalAlignment="Bottom"
                    Cursor="SizeNWSE"
@@ -743,46 +694,35 @@
             <Border x:Name="WorkspaceTrustConfirmationOverlay"
                     Grid.RowSpan="2"
                     Panel.ZIndex="110"
-                    KeyboardNavigation.TabNavigation="Cycle"
+                    Style="{StaticResource ConfirmationOverlayBorderStyle}"
                     AutomationProperties.Name="是否信任此工作区？"
-                    Background="{DynamicResource GlassPanelBrush}"
-                    CornerRadius="13"
                     Visibility="Collapsed">
                 <Border MaxWidth="450"
-                        Margin="16"
-                        Padding="22"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Background="{DynamicResource ElevatedBrush}"
-                        BorderBrush="{DynamicResource FocusBrush}"
-                        BorderThickness="1"
-                        CornerRadius="12">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="24" ShadowDepth="7" Opacity="0.46" Color="{StaticResource ColorShadow}" />
-                    </Border.Effect>
+                        Style="{StaticResource ConfirmationCardBorderStyle}"
+                        BorderBrush="{DynamicResource FocusBrush}">
                     <StackPanel>
                         <TextBlock Text="是否信任此工作区？"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                    FontSize="{StaticResource TypographySizeTitleSmall}"
                                    FontWeight="{StaticResource TypographyWeightSemibold}" />
-                        <TextBlock Margin="0,9,0,0"
+                        <TextBlock Margin="{StaticResource MarginFieldTop}"
                                    Text="信任后，Pi 可以加载此工作区提供的项目设置、技能和系统提示。这些内容可能改变智能体的行为。"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    FontSize="{StaticResource TypographySizeBodySmall}"
-                                   LineHeight="20" />
-                        <TextBlock Margin="0,8,0,0"
+                                   LineHeight="{StaticResource TypographyLineHeightBody}" />
+                        <TextBlock Margin="{StaticResource MarginFieldTop}"
                                    Text="工作区信任不会改变文件访问或命令执行权限；这些仍由任务权限模式控制。"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    FontSize="{StaticResource TypographySizeCaption}"
-                                   LineHeight="19" />
-                        <Border Margin="0,14,0,0"
-                                Padding="10,8"
+                                   LineHeight="{StaticResource TypographyLineHeightBody}" />
+                        <Border Margin="{StaticResource MarginSectionTop}"
+                                Padding="{StaticResource PaddingControl}"
                                 Background="{DynamicResource RaisedBrush}"
                                 BorderBrush="{DynamicResource StrokeBrush}"
                                 BorderThickness="1"
-                                CornerRadius="7">
+                                CornerRadius="{StaticResource RadiusSm}">
                             <TextBlock x:Name="WorkspaceTrustPathText"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
@@ -790,24 +730,24 @@
                                        FontFamily="{StaticResource TypographyFontMono}"
                                        FontSize="{StaticResource TypographySizeCaption}" />
                         </Border>
-                        <WrapPanel Margin="0,14,0,0"
+                        <WrapPanel Margin="{StaticResource MarginSectionTop}"
                                    HorizontalAlignment="Right"
                                    Orientation="Horizontal">
                             <Button x:Name="WorkspaceTrustCancelButton"
                                     Content="取消"
                                     Style="{StaticResource SecondaryButton}"
-                                    Margin="8,6,0,0"
+                                    Margin="8,4,0,0"
                                     Click="OnCancelWorkspaceTrustClick" />
                             <Button x:Name="WorkspaceTrustDeclineButton"
                                     Content="不信任并开始"
                                     Tag="declined"
                                     Style="{StaticResource SecondaryButton}"
-                                    Margin="8,6,0,0"
+                                    Margin="8,4,0,0"
                                     Click="OnWorkspaceTrustDecisionClick" />
                             <Button x:Name="WorkspaceTrustAcceptButton"
                                     Content="信任并开始"
                                     Tag="trusted"
-                                    Margin="8,6,0,0"
+                                    Margin="8,4,0,0"
                                     Foreground="{DynamicResource TextInverseBrush}"
                                     Click="OnWorkspaceTrustDecisionClick" />
                         </WrapPanel>
@@ -818,31 +758,20 @@
             <Border x:Name="FullAccessConfirmationOverlay"
                     Grid.RowSpan="2"
                     Panel.ZIndex="100"
-                    KeyboardNavigation.TabNavigation="Cycle"
+                    Style="{StaticResource ConfirmationOverlayBorderStyle}"
                     AutomationProperties.Name="启用完全访问？"
-                    Background="{DynamicResource GlassPanelBrush}"
-                    CornerRadius="13"
                     Visibility="Collapsed">
                 <Border MaxWidth="430"
-                        Margin="16"
-                        Padding="22"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Background="{DynamicResource ElevatedBrush}"
-                        BorderBrush="{DynamicResource DangerBrush}"
-                        BorderThickness="1"
-                        CornerRadius="12">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="24" ShadowDepth="7" Opacity="0.46" Color="{StaticResource ColorShadow}" />
-                    </Border.Effect>
+                        Style="{StaticResource ConfirmationCardBorderStyle}"
+                        BorderBrush="{DynamicResource DangerBrush}">
                     <StackPanel>
-                        <Border Width="34"
-                                Height="34"
+                        <Border Width="{StaticResource ControlHeightMd}"
+                                Height="{StaticResource ControlHeightMd}"
                                 HorizontalAlignment="Left"
                                 Background="{DynamicResource DangerSurfaceBrush}"
                                 BorderBrush="{DynamicResource DangerBrush}"
                                 BorderThickness="1"
-                                CornerRadius="17">
+                                CornerRadius="{StaticResource RadiusRound}">
                             <TextBlock Text="!"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
@@ -850,36 +779,36 @@
                                        FontSize="{StaticResource TypographySizeTitleSmall}"
                                        FontWeight="{StaticResource TypographyWeightBold}" />
                         </Border>
-                        <TextBlock Margin="0,14,0,0"
+                        <TextBlock Margin="{StaticResource MarginSectionTop}"
                                    Text="启用完全访问？"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                    FontSize="{StaticResource TypographySizeTitleSmall}"
                                    FontWeight="{StaticResource TypographyWeightSemibold}" />
-                        <TextBlock Margin="0,9,0,0"
+                        <TextBlock Margin="{StaticResource MarginFieldTop}"
                                    Text="此任务将能在当前 Windows 用户权限范围内访问任意本地路径并执行命令，不再逐次请求授权。"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    FontSize="{StaticResource TypographySizeBodySmall}"
-                                   LineHeight="20" />
-                        <TextBlock Margin="0,8,0,0"
+                                   LineHeight="{StaticResource TypographyLineHeightBody}" />
+                        <TextBlock Margin="{StaticResource MarginFieldTop}"
                                    Text="这不会获得管理员权限，并且只对即将发送的这个任务生效。请仅在你信任任务内容时启用。"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    FontSize="{StaticResource TypographySizeCaption}"
-                                   LineHeight="19" />
-                        <WrapPanel Margin="0,14,0,0"
+                                   LineHeight="{StaticResource TypographyLineHeightBody}" />
+                        <WrapPanel Margin="{StaticResource MarginSectionTop}"
                                    HorizontalAlignment="Right"
                                    Orientation="Horizontal">
                             <Button x:Name="FullAccessCancelButton"
                                     Content="取消"
                                     Style="{StaticResource SecondaryButton}"
-                                    Margin="8,6,0,0"
+                                    Margin="8,4,0,0"
                                     Click="OnCancelFullAccessClick" />
                             <Button x:Name="FullAccessConfirmButton"
                                     Content="启用完全访问"
                                     Background="{DynamicResource DangerBrush}"
                                     Foreground="{DynamicResource TextInverseBrush}"
-                                    Margin="8,6,0,0"
+                                    Margin="8,4,0,0"
                                     Click="OnConfirmFullAccessClick" />
                         </WrapPanel>
                     </StackPanel>

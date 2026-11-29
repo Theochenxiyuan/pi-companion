@@ -2726,7 +2726,7 @@ function createPreviewSettingsSnapshot(): SettingsSnapshot {
   ]
   return {
     values: {
-      general: { launchAtLogin: false, keepRunningInTray: true, language: 'zh-CN', theme: 'dark', logLevel: 'information', uiScalePercent: 100, gitAutoRefreshSeconds: 0, conversationDetailLevel: 'normal' },
+      general: { launchAtLogin: false, keepRunningInTray: true, language: 'zh-CN', theme: 'dark', logLevel: 'information', uiScalePercent: 100, gitAutoRefreshSeconds: 0, conversationDetailLevel: 'normal', animationsEnabled: true },
       monitor: { position: 'top-right', showOnStartup: true, alwaysOnTop: true, autoCollapseSeconds: 8, animationsEnabled: true },
       tasks: { aiTitleEnabled: true, aiTitleModel: 'openai-codex/gpt-5.6-luna', aiSummaryEnabled: true, aiSummaryModel: 'openai-codex/gpt-5.6-luna', aiMetadataModel: 'openai-codex/gpt-5.6-luna', recentTaskCount: 5, recentTaskSubtitle: 'workspace', permissionMode: 'standard', fileChangesExpandedByDefault: false, completionBehavior: 'keep-expanded', autoStartLocalQueueEnabled: false, autoStartLocalQueueDelaySeconds: 15 },
       agent: { defaultModel: 'openai-codex/gpt-5.6-sol', defaultThinkingLevel: 'xhigh', autoCompact: true, autoRetry: true, cacheWarming: 'off', compactionReserveTokens: 16384, compactionKeepRecentTokens: 20000, retryMaxRetries: 3, retryBaseDelayMilliseconds: 2000, retryMaxDelayMilliseconds: 60000, steeringMode: 'one-at-a-time', followUpMode: 'one-at-a-time' },

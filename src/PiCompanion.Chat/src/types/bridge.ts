@@ -62,6 +62,7 @@ export interface GeneralSettings {
   uiScalePercent: number
   gitAutoRefreshSeconds: 0 | 5 | 10 | 30 | 60
   conversationDetailLevel: 'summary' | 'normal' | 'verbose'
+  animationsEnabled?: boolean
 }
 
 export interface MonitorSettings {

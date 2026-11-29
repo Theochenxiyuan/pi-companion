@@ -1,7 +1,7 @@
 /* Generated from design/design-tokens.json by scripts/generate-design-tokens.mjs. Do not edit by hand. */
 :root {
-  --font-family-sans: "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --font-family-mono: "Cascadia Mono", "Consolas", monospace;
+  --font-family-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-family-mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", monospace;
   --font-family-brand: "Georgia", serif;
   --font-family-symbol: "Segoe UI Symbol", sans-serif;
 
@@ -21,7 +21,7 @@
 
   --font-weight-light: 300;
   --font-weight-regular: 400;
-  --font-weight-medium: 550;
+  --font-weight-medium: 600;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 

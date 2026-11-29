@@ -16,6 +16,7 @@ using PiCompanion.Core.Events;
 using PiCompanion.Core.Runs;
 using PiCompanion.Core.Tasks;
 using PiCompanion.Desktop.Branding;
+using PiCompanion.Desktop.Design;
 using PiCompanion.Desktop.Shell;
 using PiCompanion.Desktop.Localization;
 using PiCompanion.Desktop.Skills;
@@ -155,6 +156,7 @@ public partial class MonitorWindow : Window
         IsVisibleChanged += OnMonitorVisibilityChanged;
         SizeChanged += OnMonitorSizeChanged;
         _coordinator.ProjectionChanged += OnProjectionChanged;
+        DesktopMotionPreferences.Instance.EffectiveAnimationsChanged += OnEffectiveAnimationsChanged;
         DesktopLocalizer.Apply(this);
         UpdateExpandedHeaderState();
         Render(_coordinator.Current);
@@ -169,6 +171,7 @@ public partial class MonitorWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        DesktopMotionPreferences.Instance.EffectiveAnimationsChanged -= OnEffectiveAnimationsChanged;
         _displayBoundsRefreshTimer.Stop();
         _copyResetTimer.Stop();
         _windowSource?.RemoveHook(OnMonitorWindowMessage);
@@ -176,11 +179,23 @@ public partial class MonitorWindow : Window
         base.OnClosed(e);
     }
 
+    private void OnEffectiveAnimationsChanged(object? sender, EventArgs e) =>
+        ApplyStatusAnimationPreference();
+
     public void RefreshLocalization()
     {
         DesktopLocalizer.Apply(this);
         UpdateExpandedHeaderState();
         Render(_coordinator.Current);
+    }
+
+    internal void RefreshTheme(AppTheme theme)
+    {
+        PiAppIcon.RefreshTheme(this, theme);
+        if (TaskPickerPopup.IsOpen)
+        {
+            RefreshTaskPicker(BuildTaskChoices());
+        }
     }
 
     public bool AllowClose { get; set; }
@@ -535,10 +550,9 @@ public partial class MonitorWindow : Window
             RunStatus.Interrupted => (DesktopLocalizer.Text("本轮任务已停止", "Run stopped"), "DangerBrush"),
             _ => (DesktopLocalizer.Text("本轮任务失败", "Run failed"), "DangerBrush"),
         };
-        var brush = (MediaBrush)FindResource(resourceKey);
         ResultTitle.Text = title;
-        ResultPanel.BorderBrush = brush;
-        ResultStatusDot.Fill = brush;
+        ResultPanel.SetResourceReference(Border.BorderBrushProperty, resourceKey);
+        ResultStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, resourceKey);
     }
 
     private static string BuildLatestAgentMessageSummary(TaskProjection projection)
@@ -729,10 +743,9 @@ public partial class MonitorWindow : Window
             RunStatus.Queued or RunStatus.Starting or RunStatus.Running or RunStatus.Cancelling => "RunningBrush",
             _ => "AccentHoverBrush",
         };
-        var brush = (MediaBrush)FindResource(key);
-        HeaderStatusDot.Fill = brush;
-        HeaderStatusHalo.Fill = brush.Clone();
-        HeaderStatusHalo.Opacity = 0.15;
+        HeaderStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
+        HeaderStatusHalo.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
+        HeaderStatusHalo.Opacity = StatusHaloRestingOpacity;
         UpdateStatusIndicatorAnimation(status, taskId, runId);
     }
 

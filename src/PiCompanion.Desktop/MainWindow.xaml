@@ -24,8 +24,8 @@
                 AutomationProperties.Name="{Binding ElementName=LoadingTitle, Path=Text}"
                 AutomationProperties.LiveSetting="Polite">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Grid Width="62" Height="62" HorizontalAlignment="Center">
-                    <Border Width="54" Height="54" CornerRadius="18" Background="{DynamicResource RaisedBrush}"
+                <Grid Width="64" Height="64" HorizontalAlignment="Center">
+                    <Border Width="56" Height="56" CornerRadius="{StaticResource RadiusXl}" Background="{DynamicResource RaisedBrush}"
                             HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="π" FontFamily="{StaticResource TypographyFontBrand}" FontSize="{StaticResource TypographySizeBrandLarge}" Foreground="{DynamicResource AccentHoverBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -41,11 +41,11 @@
                         </Control.RenderTransform>
                     </Control>
                 </Grid>
-                <TextBlock x:Name="LoadingTitle" Text="正在准备智能体对话" Margin="0,18,0,0"
+                <TextBlock x:Name="LoadingTitle" Text="正在准备智能体对话" Margin="{StaticResource MarginGroupTop}"
                             FontSize="{StaticResource TypographySizeTitleSmall}" FontWeight="{StaticResource TypographyWeightSemibold}" HorizontalAlignment="Center" />
                 <ScrollViewer MaxWidth="560"
                               MaxHeight="140"
-                              Margin="0,7,0,0"
+                              Margin="{StaticResource MarginFieldTop}"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <TextBlock x:Name="LoadingDetail"
@@ -58,7 +58,7 @@
                                HorizontalAlignment="Center" />
                 </ScrollViewer>
                 <StackPanel x:Name="LoadingErrorActions" Orientation="Horizontal" HorizontalAlignment="Center"
-                            Margin="0,18,0,0" Visibility="Collapsed">
+                            Margin="{StaticResource MarginGroupTop}" Visibility="Collapsed">
                     <Button x:Name="RetryButton"
                             Content="重试"
                             AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=Content}"

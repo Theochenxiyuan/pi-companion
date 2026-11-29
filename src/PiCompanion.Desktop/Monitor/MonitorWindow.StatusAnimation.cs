@@ -3,6 +3,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using PiCompanion.Core.Runs;
+using PiCompanion.Desktop.Design;
 
 namespace PiCompanion.Desktop.Monitor;
 
@@ -15,7 +16,7 @@ public partial class MonitorWindow
     private bool _isAiSummaryLoading;
 
     private bool StatusAnimationsEnabled =>
-        _settings.AnimationsEnabled && SystemParameters.ClientAreaAnimation;
+        DesktopMotionPreferences.Instance.AnimationsEnabled && _settings.AnimationsEnabled;
 
     private void UpdateStatusIndicatorAnimation(RunStatus status, Guid? taskId, Guid? runId)
     {
@@ -101,7 +102,7 @@ public partial class MonitorWindow
             new DoubleAnimation(
                 0,
                 360,
-                TimeSpan.FromMilliseconds(900))
+                GeneratedDesignTokens.MotionSpin)
             {
                 RepeatBehavior = RepeatBehavior.Forever,
             },
@@ -119,20 +120,20 @@ public partial class MonitorWindow
         switch (status)
         {
             case RunStatus.Queued:
-                StartBreathingAnimation(1600, 0.08, 0.2, 0.94, 1.08, pulseDot: false);
+                StartBreathingAnimation(GeneratedDesignTokens.MotionPulse, 0.08, 0.2, 0.94, 1.08, pulseDot: false);
                 break;
             case RunStatus.Starting:
-                StartBreathingAnimation(650, 0.08, 0.3, 0.86, 1.18, pulseDot: true);
+                StartBreathingAnimation(GeneratedDesignTokens.MotionSpin, 0.08, 0.3, 0.86, 1.18, pulseDot: true);
                 break;
             case RunStatus.Running:
-                StartBreathingAnimation(1100, 0.09, 0.28, 0.9, 1.16, pulseDot: true);
+                StartBreathingAnimation(TimeSpan.FromMilliseconds(GeneratedDesignTokens.MotionPulse.TotalMilliseconds * 0.75), 0.09, 0.28, 0.9, 1.16, pulseDot: true);
                 break;
             case RunStatus.WaitingForApproval:
             case RunStatus.WaitingForAnswer:
-                StartBreathingAnimation(700, 0.08, 0.38, 0.84, 1.22, pulseDot: true);
+                StartBreathingAnimation(GeneratedDesignTokens.MotionSpin, 0.08, 0.38, 0.84, 1.22, pulseDot: true);
                 break;
             case RunStatus.Cancelling:
-                StartBreathingAnimation(500, 0.05, 0.24, 0.78, 1, pulseDot: true);
+                StartBreathingAnimation(GeneratedDesignTokens.MotionSlow + GeneratedDesignTokens.MotionSlow, 0.05, 0.24, 0.78, 1, pulseDot: true);
                 break;
             case RunStatus.Completed when includeTerminalTransition:
                 StartCompletedAnimation();
@@ -147,7 +148,7 @@ public partial class MonitorWindow
     }
 
     private void StartBreathingAnimation(
-        int durationMilliseconds,
+        TimeSpan duration,
         double minimumOpacity,
         double maximumOpacity,
         double minimumScale,
@@ -158,13 +159,13 @@ public partial class MonitorWindow
         {
             halo.BeginAnimation(
                 OpacityProperty,
-                RepeatingAnimation(minimumOpacity, maximumOpacity, durationMilliseconds));
+                RepeatingAnimation(minimumOpacity, maximumOpacity, duration));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleXProperty,
-                RepeatingAnimation(minimumScale, maximumScale, durationMilliseconds));
+                RepeatingAnimation(minimumScale, maximumScale, duration));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                RepeatingAnimation(minimumScale, maximumScale, durationMilliseconds));
+                RepeatingAnimation(minimumScale, maximumScale, duration));
 
             if (!pulseDot)
             {
@@ -173,10 +174,10 @@ public partial class MonitorWindow
 
             dotScale.BeginAnimation(
                 ScaleTransform.ScaleXProperty,
-                RepeatingAnimation(0.96, 1.05, durationMilliseconds));
+                RepeatingAnimation(0.96, 1.05, duration));
             dotScale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                RepeatingAnimation(0.96, 1.05, durationMilliseconds));
+                RepeatingAnimation(0.96, 1.05, duration));
         });
     }
 
@@ -186,13 +187,13 @@ public partial class MonitorWindow
         {
             halo.BeginAnimation(
                 OpacityProperty,
-                OneShotAnimation(0.34, 0, 520));
+                OneShotAnimation(0.34, 0, GeneratedDesignTokens.MotionSlow));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleXProperty,
-                OneShotAnimation(0.72, 1.5, 520));
+                OneShotAnimation(0.72, 1.5, GeneratedDesignTokens.MotionSlow));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                OneShotAnimation(0.72, 1.5, 520));
+                OneShotAnimation(0.72, 1.5, GeneratedDesignTokens.MotionSlow));
             BeginDotPop(dotScale);
         });
     }
@@ -201,21 +202,22 @@ public partial class MonitorWindow
     {
         ForEachStatusIndicator((halo, dot, haloScale, dotScale) =>
         {
+            var quarter = TimeSpan.FromMilliseconds(GeneratedDesignTokens.MotionSlow.TotalMilliseconds / 4);
             var flash = new DoubleAnimationUsingKeyFrames
             {
-                Duration = TimeSpan.FromMilliseconds(440),
+                Duration = GeneratedDesignTokens.MotionSlow,
                 FillBehavior = FillBehavior.Stop,
             };
             flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.12, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.42, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
-            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(190))));
-            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(290))));
+            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.42, KeyTime.FromTimeSpan(quarter)));
+            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.1, KeyTime.FromTimeSpan(GeneratedDesignTokens.MotionFast)));
+            flash.KeyFrames.Add(new LinearDoubleKeyFrame(0.4, KeyTime.FromTimeSpan(GeneratedDesignTokens.MotionNormal)));
             flash.KeyFrames.Add(new LinearDoubleKeyFrame(
                 StatusHaloRestingOpacity,
-                KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(440))));
+                KeyTime.FromTimeSpan(GeneratedDesignTokens.MotionSlow)));
             halo.BeginAnimation(OpacityProperty, flash);
 
-            var dotPulse = OneShotAnimation(0.82, 1.16, 220);
+            var dotPulse = OneShotAnimation(0.82, 1.16, GeneratedDesignTokens.MotionNormal);
             dotPulse.AutoReverse = true;
             dotScale.BeginAnimation(ScaleTransform.ScaleXProperty, dotPulse);
             dotScale.BeginAnimation(ScaleTransform.ScaleYProperty, dotPulse);
@@ -228,19 +230,19 @@ public partial class MonitorWindow
         {
             halo.BeginAnimation(
                 OpacityProperty,
-                OneShotAnimation(0.28, 0.06, 360));
+                OneShotAnimation(0.28, 0.06, GeneratedDesignTokens.MotionSlow));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleXProperty,
-                OneShotAnimation(1.18, 0.78, 360));
+                OneShotAnimation(1.18, 0.78, GeneratedDesignTokens.MotionSlow));
             haloScale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                OneShotAnimation(1.18, 0.78, 360));
+                OneShotAnimation(1.18, 0.78, GeneratedDesignTokens.MotionSlow));
             dotScale.BeginAnimation(
                 ScaleTransform.ScaleXProperty,
-                OneShotAnimation(1, 0.82, 220));
+                OneShotAnimation(1, 0.82, GeneratedDesignTokens.MotionNormal));
             dotScale.BeginAnimation(
                 ScaleTransform.ScaleYProperty,
-                OneShotAnimation(1, 0.82, 220));
+                OneShotAnimation(1, 0.82, GeneratedDesignTokens.MotionNormal));
         });
     }
 
@@ -248,7 +250,7 @@ public partial class MonitorWindow
     {
         var pop = new DoubleAnimationUsingKeyFrames
         {
-            Duration = TimeSpan.FromMilliseconds(360),
+            Duration = GeneratedDesignTokens.MotionSlow,
             FillBehavior = FillBehavior.Stop,
         };
         pop.KeyFrames.Add(new SplineDoubleKeyFrame(
@@ -256,11 +258,11 @@ public partial class MonitorWindow
             KeyTime.FromTimeSpan(TimeSpan.Zero)));
         pop.KeyFrames.Add(new SplineDoubleKeyFrame(
             1.24,
-            KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(170)),
+            KeyTime.FromTimeSpan(GeneratedDesignTokens.MotionFast),
             new KeySpline(0.2, 0.8, 0.2, 1)));
         pop.KeyFrames.Add(new SplineDoubleKeyFrame(
             1,
-            KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(360)),
+            KeyTime.FromTimeSpan(GeneratedDesignTokens.MotionSlow),
             new KeySpline(0.4, 0, 0.2, 1)));
         dotScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
         dotScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
@@ -269,8 +271,8 @@ public partial class MonitorWindow
     private static DoubleAnimation RepeatingAnimation(
         double from,
         double to,
-        int durationMilliseconds) =>
-        new(from, to, TimeSpan.FromMilliseconds(durationMilliseconds))
+        TimeSpan duration) =>
+        new(from, to, duration)
         {
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
@@ -280,8 +282,8 @@ public partial class MonitorWindow
     private static DoubleAnimation OneShotAnimation(
         double from,
         double to,
-        int durationMilliseconds) =>
-        new(from, to, TimeSpan.FromMilliseconds(durationMilliseconds))
+        TimeSpan duration) =>
+        new(from, to, duration)
         {
             FillBehavior = FillBehavior.Stop,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },

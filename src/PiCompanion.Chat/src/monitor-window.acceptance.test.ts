@@ -88,10 +88,10 @@ describe('Monitor expand and collapse behavior', () => {
       /<Popup x:Name="TaskPickerPopup"[\s\S]*?<Border Width="310"/u,
     )?.[0]
     expect(taskPickerPopup).toContain('StaysOpen="False"')
-    expect(monitorView).toContain('Padding="4,6"')
-    expect(monitorView).toContain('<Setter Property="Padding" Value="8,6" />')
+    expect(monitorView).toContain('Padding="{StaticResource SpacingThickness1}"')
+    expect(monitorView).toContain('<Setter Property="Padding" Value="{StaticResource PaddingCompact}" />')
     expect(pickerItemTemplate).toContain('FontSize="{StaticResource TypographySizeBody}"')
-    expect(pickerItemTemplate).toContain('<Grid Margin="0,3,0,0">')
+    expect(pickerItemTemplate).toContain('<Grid Margin="0,4,0,0">')
     expect(pickerItemTemplate).toContain('x:Name="TaskStatus"')
     expect(pickerItemTemplate).toContain('HorizontalAlignment="Right"')
     expect(pickerItemTemplate).toContain('VerticalAlignment="Center"')
@@ -132,7 +132,7 @@ describe('Monitor expand and collapse behavior', () => {
 
   it('matches the collapsed shell to the expanded header and exposes the context menu across the card', () => {
     const rootBorder = monitorView.match(
-      /<Border x:Name="RootBorder"[\s\S]*?<Border\.Effect>/u,
+      /<Border x:Name="RootBorder"[\s\S]*?<Grid x:Name="MonitorLayout"/u,
     )?.[0]
     const sharedHeader = monitorView.match(
       /<Grid x:Name="SharedHeader"[\s\S]*?<\/Grid>\s*<Grid x:Name="ExpandedBody"/u,
@@ -147,7 +147,8 @@ describe('Monitor expand and collapse behavior', () => {
     expect(rootBorder).toContain('ContextMenu="{StaticResource MonitorContextMenu}"')
     expect(rootBorder).toContain('ContextMenuOpening="OnMonitorContextMenuOpening"')
     expect(rootBorder).toContain('ContextMenuService.ShowOnDisabled="True"')
-    expect(monitorView).toContain('<Grid x:Name="MonitorLayout" Margin="16">')
+    expect(rootBorder).toContain('Effect="{DynamicResource CardShadowEffect}"')
+    expect(monitorView).toContain('<Grid x:Name="MonitorLayout" Margin="{StaticResource SpacingThickness4}">')
     expect(monitorView).toContain('<Grid x:Name="SharedHeader">')
     expect(monitorView).toContain('<Grid x:Name="ExpandedBody"')
     expect(sharedHeader).toContain('FontSize="{StaticResource TypographySizeBody}"')
@@ -171,22 +172,22 @@ describe('Monitor expand and collapse behavior', () => {
   })
 
   it('grows Monitor text inputs until a rounded scrolling limit', () => {
-    const growingTextBoxStyle = monitorView.match(
-      /<Style x:Key="MonitorGrowingTextBox"[\s\S]*?<\/Style>/u,
+    const growingTextBoxStyle = appView.match(
+      /<Style x:Key="RoundedGrowingTextBox"[\s\S]*?<\/Style>/u,
     )?.[0]
 
-    expect(growingTextBoxStyle).toContain('<Setter Property="MinHeight" Value="36" />')
+    expect(growingTextBoxStyle).toContain('<Setter Property="MinHeight" Value="{StaticResource ControlHeightMd}" />')
     expect(growingTextBoxStyle).toContain('<Setter Property="MaxHeight" Value="112" />')
     expect(growingTextBoxStyle).toContain('<Setter Property="AcceptsReturn" Value="True" />')
     expect(growingTextBoxStyle).toContain('<Setter Property="TextWrapping" Value="Wrap" />')
     expect(growingTextBoxStyle).toContain('<Setter Property="VerticalScrollBarVisibility" Value="Auto" />')
-    expect(growingTextBoxStyle).toContain('CornerRadius="8"')
+    expect(growingTextBoxStyle).toContain('CornerRadius="{StaticResource RadiusMd}"')
     expect(growingTextBoxStyle).not.toContain('Margin="{TemplateBinding Padding}"')
-    expect(monitorView.split('Style="{StaticResource MonitorGrowingTextBox}"')).toHaveLength(4)
+    expect(monitorView.split('Style="{StaticResource RoundedGrowingTextBox}"')).toHaveLength(4)
     expect(monitorView.split('PreviewKeyDown="OnMonitorInputPreviewKeyDown"')).toHaveLength(4)
     expect(monitorView).toContain('x:Name="DirectionButton" Content="发送新一轮"')
     expect(monitorView).not.toContain('x:Name="DirectionButton" Content="发送新一轮" Focusable="False"')
-    expect(monitorView.match(/Height="40" VerticalAlignment="Center"/gu)?.length).toBeGreaterThanOrEqual(3)
+    expect(monitorView.match(/Height="\{StaticResource ControlHeightLg\}" VerticalAlignment="Center"/gu)?.length).toBeGreaterThanOrEqual(3)
     expect(monitorCode).toContain('(Keyboard.Modifiers & ModifierKeys.Control) == 0')
     expect(monitorCode).toContain('await SubmitDirectionAsync();')
     expect(monitorCode).toContain('await SubmitAnswerAsync();')
@@ -239,8 +240,12 @@ describe('Monitor expand and collapse behavior', () => {
   })
 
   it('connects the animation preference to every visible run-state animation', () => {
+    const motionPreferences = source('../../PiCompanion.Desktop/Design/DesktopMotionPreferences.cs')
+
+    expect(monitorAnimationCode).toContain('DesktopMotionPreferences.Instance.AnimationsEnabled')
     expect(monitorAnimationCode).toContain('_settings.AnimationsEnabled')
-    expect(monitorAnimationCode).toContain('SystemParameters.ClientAreaAnimation')
+    expect(motionPreferences).toContain('SystemParameters.ClientAreaAnimation')
+    expect(motionPreferences).toContain('SystemParameters.StaticPropertyChanged')
     expect(monitorAnimationCode).toContain('case RunStatus.Queued:')
     expect(monitorAnimationCode).toContain('case RunStatus.Starting:')
     expect(monitorAnimationCode).toContain('case RunStatus.Running:')
@@ -250,7 +255,7 @@ describe('Monitor expand and collapse behavior', () => {
     expect(monitorAnimationCode).toContain('case RunStatus.Completed when includeTerminalTransition:')
     expect(monitorAnimationCode).toContain('case RunStatus.Failed when includeTerminalTransition:')
     expect(monitorAnimationCode).toContain('case RunStatus.Interrupted when includeTerminalTransition:')
-    expect(settingsView).toContain('aria-label="t(\'启用任务监视器动画\')"')
+    expect(settingsView).toContain('aria-label="t(\'启用界面动画\')"')
   })
 
   it('does not replay terminal transitions when navigating between tasks or runs', () => {
@@ -362,9 +367,9 @@ describe('Monitor expand and collapse behavior', () => {
     expect(resultPanel).toContain('MaxHeight="360"')
     expect(resultPanel).toContain('VerticalAlignment="Top"')
     expect(resultPanel).not.toContain('MinHeight=')
-    expect(resultPanel).toContain('<ScrollViewer Grid.Row="1" Margin="0,14,0,0"')
+    expect(resultPanel).toContain('<ScrollViewer Grid.Row="1" Margin="{StaticResource MarginSectionTop}"')
     expect(monitorView.indexOf('x:Name="ResultTitle"')).toBeLessThan(
-      monitorView.indexOf('<ScrollViewer Grid.Row="1" Margin="0,14,0,0"'),
+      monitorView.indexOf('<ScrollViewer Grid.Row="1" Margin="{StaticResource MarginSectionTop}"'),
     )
     expect(monitorView).not.toContain('最近授权与回答')
     expect(monitorView).toContain('x:Name="ResultSummary"')

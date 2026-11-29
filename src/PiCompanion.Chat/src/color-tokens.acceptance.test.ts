@@ -158,4 +158,55 @@ describe('contrast-sensitive usages', () => {
     expect(nativeTokens).toContain('<SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral350}" />')
     expect(nativeThemeManager).toContain('SetBrush("FocusBrush", palette.Tones[11]);')
   })
+
+  it('converges WPF tokens, high contrast, theme sync, and motion durations (Stage 4 Batch A)', () => {
+    const nativeMainCode = source('../../PiCompanion.Desktop/MainWindow.xaml.cs')
+    const nativeColorTokens = source('../../PiCompanion.Desktop/Design/ColorDesignTokens.cs')
+    const nativeMotionPrefs = source('../../PiCompanion.Desktop/Design/DesktopMotionPreferences.cs')
+    const nativeMonitorAnimation = source('../../PiCompanion.Desktop/Monitor/MonitorWindow.StatusAnimation.cs')
+    const nativeShell = source('../../PiCompanion.Desktop/Shell/DesktopShell.cs')
+
+    // UI-406 WPF high contrast
+    expect(nativeThemeManager).toContain('SystemParameters.HighContrast')
+    expect(nativeThemeManager).toContain('SystemParameters.StaticPropertyChanged')
+    expect(nativeThemeManager).toContain('SystemColors.WindowColor')
+    expect(nativeThemeManager).toContain('SystemColors.HighlightColor')
+
+    // UI-411 WPF Thickness, Duration, and shared templates
+    expect(nativeTokens).toContain('<Thickness x:Key="SpacingThickness4">16</Thickness>')
+    expect(nativeTokens).toContain('<Thickness x:Key="PaddingControl">12,8</Thickness>')
+    expect(nativeTokens).toContain('<Duration x:Key="MotionDurationFast">0:0:0.12</Duration>')
+    expect(nativeTokens).toContain('<Duration x:Key="MotionDurationSpin">0:0:0.75</Duration>')
+    expect(nativeApp).toContain('x:Key="RoundedGrowingTextBox"')
+    expect(nativeApp).toContain('x:Key="SkillSuggestionPopupBorderStyle"')
+    expect(nativeApp).toContain('x:Key="SkillSuggestionListStyle"')
+    expect(nativeApp).toContain('x:Key="ConfirmationOverlayBorderStyle"')
+    expect(nativeApp).toContain('x:Key="ConfirmationCardBorderStyle"')
+
+    // UI-412 WPF dynamic theme sync
+    expect(nativeImplementation).not.toContain('Color="{StaticResource ColorShadow}"')
+    expect(nativeThemeManager).toContain('SetShadowEffects(')
+    expect(nativeMonitorCode).toContain('ResultPanel.SetResourceReference(Border.BorderBrushProperty, resourceKey)')
+    expect(nativeMonitorCode).toContain('HeaderStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key)')
+    expect(nativeMonitorCode).toContain('HeaderStatusHalo.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key)')
+    expect(nativeShell).toContain('_monitorWindow.RefreshTheme(theme)')
+    expect(nativeShell).toContain('_trayIcon.RefreshTheme(theme)')
+    expect(nativeMainCode).toContain('ColorDesignTokens.DwmBorderColorRef(_theme)')
+    expect(nativeMainCode).not.toContain('0x00292929')
+    expect(nativeColorTokens).toContain('IconSurface(AppTheme theme)')
+    expect(nativeColorTokens).toContain('IconForeground(AppTheme theme)')
+
+    // UI-413 WPF motion durations & global animation toggle
+    expect(nativeMotionPrefs).toContain('SystemParameters.StaticPropertyChanged')
+    expect(nativeMotionPrefs).toContain('nameof(SystemParameters.ClientAreaAnimation)')
+    expect(nativeApp).toContain('Duration="{StaticResource MotionDurationFast}"')
+    expect(nativeApp).toContain('DesktopMotionPreferences.Instance')
+    expect(nativeMainCode).toContain('GeneratedDesignTokens.MotionSpin')
+    expect(nativeMainCode).toContain('GeneratedDesignTokens.MotionFast')
+    expect(nativeMonitorAnimation).toContain('GeneratedDesignTokens.MotionSpin')
+    expect(nativeMonitorAnimation).toContain('GeneratedDesignTokens.MotionPulse')
+    expect(nativeMonitorAnimation).not.toContain('TimeSpan.FromMilliseconds(900)')
+    expect(nativeMonitorAnimation).not.toContain('TimeSpan.FromMilliseconds(440)')
+    expect(nativeMonitorAnimation).not.toContain('TimeSpan.FromMilliseconds(360)')
+  })
 })

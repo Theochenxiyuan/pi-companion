@@ -66,9 +66,9 @@ const tabGroups = computed<Array<{
   {
     label: t('应用'),
     tabs: [
-      { id: 'general', label: t('常规'), hint: t('启动 语言 主题 托盘 缩放') },
+      { id: 'general', label: t('常规'), hint: t('启动 语言 主题 托盘 缩放 动画') },
       { id: 'notifications', label: t('通知'), hint: t('完成 失败 等待操作 声音 后台') },
-      { id: 'monitor', label: t('任务监视器'), hint: t('位置 置顶 收起 动画') },
+      { id: 'monitor', label: t('任务监视器'), hint: t('位置 置顶 收起') },
     ],
   },
   {
@@ -283,6 +283,14 @@ function updateLocalQueueDelay(value: string) {
 function updateGitAutoRefresh(value: string) {
   draft.value.general.gitAutoRefreshSeconds = Number(value) as 0 | 5 | 10 | 30 | 60
 }
+
+const animationsEnabledModel = computed({
+  get: () => draft.value.general.animationsEnabled ?? draft.value.monitor.animationsEnabled,
+  set: (value: boolean) => {
+    draft.value.general.animationsEnabled = value
+    draft.value.monitor.animationsEnabled = value
+  },
+})
 const customProviderApiOptions: UiSelectOption[] = [
   { value: 'openai-completions', label: 'OpenAI Chat Completions' },
   { value: 'openai-responses', label: 'OpenAI Responses' },
@@ -1043,6 +1051,7 @@ function authLabel(provider: PiProviderInfo) {
               </div>
               <div class="settings-row"><span><strong>{{ t('语言') }}</strong></span><UiSelect v-model="draft.general.language" :ariaLabelText="t('语言')" :options="languageOptions" /></div>
               <div class="settings-row"><span><strong>{{ t('主题') }}</strong></span><UiSelect v-model="draft.general.theme" :ariaLabelText="t('主题')" :options="themeOptions" /></div>
+              <div class="settings-row toggle-row"><span><strong>{{ t('启用动画') }}</strong></span><UiSwitch v-model="animationsEnabledModel" :aria-label="t('启用界面动画')" /></div>
               <div class="settings-row">
                 <span><strong>{{ t('对话显示风格') }}</strong><small>{{ t('控制思考过程与工具调用在对话中的展开程度。') }}</small></span>
                 <UiSelect v-model="draft.general.conversationDetailLevel" :ariaLabelText="t('对话详情级别')" :options="conversationDetailOptions" />
@@ -1074,7 +1083,6 @@ function authLabel(provider: PiProviderInfo) {
             <section class="settings-section">
               <h2>{{ t('展开与收起') }}</h2>
               <div class="settings-row"><span><strong>{{ t('自动收起时间') }}</strong><small>{{ t('鼠标移开后等待多久收起任务监视器；设为 0 时保持展开。') }}</small></span><span class="number-field"><UiInput v-model.number="draft.monitor.autoCollapseSeconds" type="number" min="0" max="300" :aria-label="t('自动收起时间（秒）')" /> {{ t('秒') }}</span></div>
-              <div class="settings-row toggle-row"><span><strong>{{ t('启用动画') }}</strong></span><UiSwitch v-model="draft.monitor.animationsEnabled" :aria-label="t('启用任务监视器动画')" /></div>
             </section>
           </template>
 

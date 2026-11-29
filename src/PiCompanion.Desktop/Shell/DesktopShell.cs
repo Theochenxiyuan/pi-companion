@@ -7,6 +7,7 @@ using PiCompanion.Application.Tasks;
 using PiCompanion.Core.Activation;
 using PiCompanion.Core.Runs;
 using PiCompanion.Core.Tasks;
+using PiCompanion.Desktop.Branding;
 using PiCompanion.Desktop.Design;
 using PiCompanion.Desktop.Monitor;
 using PiCompanion.Desktop.Localization;
@@ -38,7 +39,9 @@ public sealed class DesktopShell : IDisposable
         _coordinator = coordinator;
         _settings = settings;
         DesktopLocalizer.SetLanguage(_settings.Current.General.Language);
+        DesktopMotionPreferences.Instance.SetUserAnimationsEnabled(_settings.Current.EffectiveAnimationsEnabled);
         _themeManager = new ThemeManager(_settings.Current.General.Theme);
+        PiAppIcon.SetTheme(_themeManager.CurrentTheme);
         MainWindow? chatWindow = null;
         MonitorWindow? monitorWindow = null;
         var skillCompletion = new SkillCompletionProvider(skillDiscovery);
@@ -75,6 +78,7 @@ public sealed class DesktopShell : IDisposable
         _themeManager.ThemeChanged += OnThemeChanged;
 
         _trayIcon = new TrayIconService(
+            _themeManager.CurrentTheme,
             _chatWindow.ShowAndActivate,
             _monitorWindow.ToggleVisibility,
             Exit);
@@ -212,6 +216,7 @@ public sealed class DesktopShell : IDisposable
 
     private void ApplySettings(PiCompanionSettings settings)
     {
+        DesktopMotionPreferences.Instance.SetUserAnimationsEnabled(settings.EffectiveAnimationsEnabled);
         _themeManager.SetPreference(settings.General.Theme);
         DesktopLocalizer.SetLanguage(settings.General.Language);
         DesktopLocalizer.Apply(_chatWindow);
@@ -225,7 +230,13 @@ public sealed class DesktopShell : IDisposable
         _trayIcon.RefreshLocalization();
     }
 
-    private void OnThemeChanged(AppTheme theme) => _chatWindow.ApplyTheme(theme);
+    private void OnThemeChanged(AppTheme theme)
+    {
+        _chatWindow.ApplyTheme(theme);
+        _monitorWindow.RefreshTheme(theme);
+        _composerWindow.RefreshTheme(theme);
+        _trayIcon.RefreshTheme(theme);
+    }
 
     private void Exit()
     {

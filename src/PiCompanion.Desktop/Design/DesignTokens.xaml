@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <FontFamily x:Key="TypographyFontSans">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="TypographyFontMono">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="TypographyFontSans">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="TypographyFontMono">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
     <FontFamily x:Key="TypographyFontBrand">Georgia</FontFamily>
     <FontFamily x:Key="TypographyFontSymbol">Segoe UI Symbol</FontFamily>
 
@@ -40,6 +40,23 @@
     <sys:Double x:Key="Spacing8">32</sys:Double>
     <sys:Double x:Key="Spacing10">40</sys:Double>
     <sys:Double x:Key="Spacing12">48</sys:Double>
+    <Thickness x:Key="SpacingThickness0">0</Thickness>
+    <Thickness x:Key="SpacingThickness1">4</Thickness>
+    <Thickness x:Key="SpacingThickness2">8</Thickness>
+    <Thickness x:Key="SpacingThickness3">12</Thickness>
+    <Thickness x:Key="SpacingThickness4">16</Thickness>
+    <Thickness x:Key="SpacingThickness5">20</Thickness>
+    <Thickness x:Key="SpacingThickness6">24</Thickness>
+    <Thickness x:Key="SpacingThickness8">32</Thickness>
+    <Thickness x:Key="SpacingThickness10">40</Thickness>
+    <Thickness x:Key="SpacingThickness12">48</Thickness>
+    <Thickness x:Key="PaddingCompact">8,4</Thickness>
+    <Thickness x:Key="PaddingControl">12,8</Thickness>
+    <Thickness x:Key="PaddingButton">16,8</Thickness>
+    <Thickness x:Key="MarginFieldTop">0,8,0,0</Thickness>
+    <Thickness x:Key="MarginSectionTop">0,12,0,0</Thickness>
+    <Thickness x:Key="MarginGroupTop">0,16,0,0</Thickness>
+
     <CornerRadius x:Key="RadiusXs">4</CornerRadius>
     <CornerRadius x:Key="RadiusSm">6</CornerRadius>
     <CornerRadius x:Key="RadiusMd">8</CornerRadius>
@@ -49,6 +66,15 @@
     <sys:Double x:Key="ControlHeightSm">28</sys:Double>
     <sys:Double x:Key="ControlHeightMd">34</sys:Double>
     <sys:Double x:Key="ControlHeightLg">40</sys:Double>
+
+    <Duration x:Key="MotionDurationFast">0:0:0.12</Duration>
+    <Duration x:Key="MotionDurationNormal">0:0:0.18</Duration>
+    <Duration x:Key="MotionDurationSlow">0:0:0.24</Duration>
+    <Duration x:Key="MotionDurationSpin">0:0:0.75</Duration>
+    <Duration x:Key="MotionDurationPulse">0:0:1.6</Duration>
+
+    <sys:Double x:Key="ShadowOpacity">0.42</sys:Double>
+    <sys:Double x:Key="ShadowOpacitySubtle">0.34</sys:Double>
 
     <Color x:Key="ColorNeutral1000">#0B0B0B</Color>
     <Color x:Key="ColorNeutral950">#101010</Color>

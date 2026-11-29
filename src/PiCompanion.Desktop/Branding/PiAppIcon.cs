@@ -13,17 +13,21 @@ internal static partial class PiAppIcon
 {
     private const int BaseIconSize = 32;
     private const int WmDpiChanged = 0x02E0;
-    public static BitmapSource WindowIcon { get; } = CreateWindowIcon();
+    private static AppTheme _currentTheme = AppTheme.Dark;
 
-    public static Icon CreateTrayIcon() => CreateIcon(BaseIconSize);
+    public static void SetTheme(AppTheme theme) => _currentTheme = theme;
 
-    public static void ApplyTo(Window window)
+    public static Icon CreateTrayIcon(AppTheme theme) => CreateIcon(BaseIconSize, theme);
+
+    public static void ApplyTo(Window window, AppTheme? theme = null)
     {
-        window.Icon = WindowIcon;
+        var resolvedTheme = theme ?? _currentTheme;
+        _currentTheme = resolvedTheme;
+        window.Icon = CreateWindowIcon(BaseIconSize, resolvedTheme);
         window.SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(window).Handle;
-            ApplyWindowIcon(window, handle);
+            ApplyWindowIcon(window, handle, _currentTheme);
             HwndSource.FromHwnd(handle)?.AddHook((
                 IntPtr sourceHandle,
                 int message,
@@ -33,7 +37,7 @@ internal static partial class PiAppIcon
             {
                 if (message == WmDpiChanged)
                 {
-                    _ = window.Dispatcher.BeginInvoke(() => ApplyWindowIcon(window, handle));
+                    _ = window.Dispatcher.BeginInvoke(() => ApplyWindowIcon(window, handle, _currentTheme));
                 }
 
                 handled = false;
@@ -42,19 +46,26 @@ internal static partial class PiAppIcon
         };
     }
 
-    private static void ApplyWindowIcon(Window window, IntPtr handle)
+    public static void RefreshTheme(Window window, AppTheme theme)
+    {
+        _currentTheme = theme;
+        var handle = new WindowInteropHelper(window).Handle;
+        ApplyWindowIcon(window, handle, theme);
+    }
+
+    private static void ApplyWindowIcon(Window window, IntPtr handle, AppTheme theme)
     {
         var dpi = handle == IntPtr.Zero ? 96u : GetDpiForWindow(handle);
         var pixelSize = Math.Clamp(
             (int)Math.Ceiling(BaseIconSize * Math.Max(dpi, 96u) / 96d),
             BaseIconSize,
             128);
-        window.Icon = CreateWindowIcon(pixelSize);
+        window.Icon = CreateWindowIcon(pixelSize, theme);
     }
 
-    private static BitmapSource CreateWindowIcon(int pixelSize = BaseIconSize)
+    private static BitmapSource CreateWindowIcon(int pixelSize, AppTheme theme)
     {
-        using var icon = CreateIcon(pixelSize);
+        using var icon = CreateIcon(pixelSize, theme);
         var source = Imaging.CreateBitmapSourceFromHIcon(
             icon.Handle,
             Int32Rect.Empty,
@@ -63,7 +74,7 @@ internal static partial class PiAppIcon
         return source;
     }
 
-    private static Icon CreateIcon(int pixelSize)
+    private static Icon CreateIcon(int pixelSize, AppTheme theme)
     {
         var scale = pixelSize / (float)BaseIconSize;
         using var bitmap = new Bitmap(pixelSize, pixelSize);
@@ -72,11 +83,11 @@ internal static partial class PiAppIcon
         graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         graphics.Clear(ColorDesignTokens.Transparent);
 
-        using var background = new SolidBrush(ColorDesignTokens.IconSurface);
+        using var background = new SolidBrush(ColorDesignTokens.IconSurface(theme));
         graphics.FillEllipse(background, 0.5f * scale, 0.5f * scale, 31 * scale, 31 * scale);
 
         using var font = new Font("Georgia", 22 * scale, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
-        using var foreground = new SolidBrush(ColorDesignTokens.IconForeground);
+        using var foreground = new SolidBrush(ColorDesignTokens.IconForeground(theme));
         using var format = new StringFormat(StringFormat.GenericTypographic)
         {
             Alignment = StringAlignment.Center,

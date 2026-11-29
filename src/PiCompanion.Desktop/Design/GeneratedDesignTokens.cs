@@ -14,6 +14,8 @@ internal sealed record GeneratedThemePalette(
     Color Danger,
     Color DangerSurface,
     Color Shadow,
+    double ShadowOpacity,
+    double ShadowOpacitySubtle,
     Color GlassWindow,
     Color GlassPanel,
     Color AccentHalo,
@@ -21,6 +23,12 @@ internal sealed record GeneratedThemePalette(
 
 internal static class GeneratedDesignTokens
 {
+    public static TimeSpan MotionFast { get; } = TimeSpan.FromMilliseconds(120);
+    public static TimeSpan MotionNormal { get; } = TimeSpan.FromMilliseconds(180);
+    public static TimeSpan MotionSlow { get; } = TimeSpan.FromMilliseconds(240);
+    public static TimeSpan MotionSpin { get; } = TimeSpan.FromMilliseconds(750);
+    public static TimeSpan MotionPulse { get; } = TimeSpan.FromMilliseconds(1600);
+
     public static GeneratedThemePalette For(AppTheme theme) =>
         theme == AppTheme.Light ? Light : Dark;
 
@@ -35,6 +43,8 @@ internal static class GeneratedDesignTokens
         Color.FromRgb(0xB8, 0x78, 0x78),
         Color.FromRgb(0x2B, 0x19, 0x19),
         Color.FromRgb(0x05, 0x05, 0x05),
+        0.42d,
+        0.34d,
         Color.FromArgb(0xF2, 0x0B, 0x0B, 0x0B),
         Color.FromArgb(0xB2, 0x0B, 0x0B, 0x0B),
         Color.FromArgb(0x20, 0xF4, 0xF4, 0xF4),
@@ -51,6 +61,8 @@ internal static class GeneratedDesignTokens
         Color.FromRgb(0xA9, 0x47, 0x47),
         Color.FromRgb(0xF8, 0xDD, 0xDD),
         Color.FromRgb(0x20, 0x20, 0x20),
+        0.18d,
+        0.14d,
         Color.FromArgb(0xF2, 0xF7, 0xF7, 0xF7),
         Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF),
         Color.FromArgb(0x20, 0x20, 0x20, 0x20),

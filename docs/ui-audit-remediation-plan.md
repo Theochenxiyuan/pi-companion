@@ -1,6 +1,6 @@
 # UI 全面审核与阶段性修复计划
 
-> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）与阶段 2（`56d6c3f`、`1143a23`）已提交，阶段 3（批次 A WPF 桌面壳：UI-301～UI-310；批次 B Vue Agent Chat：UI-321～UI-333 与 6.4 护栏）已全部实施（见 6.5 实施记录），阶段 4 仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
+> 计划文档：本文记录 2026-11-29 对当前 `main`（基线提交 `596b50c`）所做的 UI 全面审核结论，以及据此制定的分阶段修复计划。阶段 1（`b3c6198`）、阶段 2（`56d6c3f`、`1143a23`）与阶段 3（`893cbcc`、`851b4c1`）已全部提交；阶段 4 **批次 A**（Token 源扩展 + WPF 桌面壳：UI-406 WPF、UI-411、UI-412、UI-413）已实施（见 7.4 实施记录），阶段 4 其余 Vue 条目仍为**待实施**。行号以基线提交为准，代码移动后请按选择器或符号名重新定位。
 >
 > 路径约定：任务表中 Vue 相关路径相对 `src/PiCompanion.Chat/src`，WPF 相关路径相对 `src/PiCompanion.Desktop`，token 源为仓库根目录下的 `design/design-tokens.json`。
 
@@ -290,6 +290,18 @@
 
 - 引入 stylelint：`declaration-property-value-allowed-list` 约束 `border-radius`、`z-index`、`transition-duration`；`selector-max-specificity` 与禁用 `!important`（白名单除外）。
 - `build.ps1` 中把 stylelint 与现有 token `--check` 并列执行。
+
+### 7.4 实施记录
+
+阶段 4 按 **批次 A（Token 源扩展 + WPF 桌面壳）→ 批次 B（Vue 语义色/阴影/高对比度/排版/杂项/本地化）→ 批次 C（`styles.css` 拆分 + 间距/圆角收敛 + 7.3 护栏）** 推进。批次 A 已实施：
+
+| ID | 状态 | 实施说明 |
+| --- | --- | --- |
+| Token 源扩展 | ✅ | 在 `design/design-tokens.json` 与 `scripts/generate-design-tokens.mjs` 中补齐中文字体回退与 `medium: 600`（UI-407）、完整 `zIndices` 层级表（UI-403）、扩展语义色角色（UI-404）、深浅主题独立 `--shadow-*` 与 WPF `ShadowOpacity`（UI-405）、`motionDurations.spin`（750ms）与 `pulse`（1600ms）（UI-409）、选区色 `selectionBg`（UI-414），并生成 WPF `Thickness` 与 `Duration` 资源及 C# `GeneratedDesignTokens.Motion*` 常量 |
+| UI-406（WPF） | ✅ | `ThemeManager` 监听 `SystemParameters.StaticPropertyChanged`（`HighContrast`）并在高对比度模式下将所有 WPF 画刷/颜色映射到 `SystemColors`，同时关闭高对比度阴影；`MainWindow` 在高对比度模式下交还 DWM 默认标题栏色；`ColorDesignTokens` 适配高对比度画布与图标色 |
+| UI-411 | ✅ | 为 `DesignTokens.xaml` 生成 `SpacingThickness*`、`Padding*`、`Margin*` 与 `MotionDuration*` 资源；将 `RoundedGrowingTextBox`、`SkillSuggestionPopupBorderStyle`/`SkillSuggestionListStyle`/`SkillSuggestionItemTemplate`、`ConfirmationOverlayBorderStyle`/`ConfirmationCardBorderStyle` 共享模板迁入 `App.xaml`；将 `App.xaml`、`MainWindow.xaml`、`MonitorWindow.xaml`、`PromptComposerWindow.xaml` 的非标圆角/间距/控件高收敛至 token |
+| UI-412 | ✅ | `ThemeManager` 动态维护冻结的 `TooltipShadowEffect`/`PopupShadowEffect`/`CardShadowEffect`/`DialogShadowEffect` 资源，清除 XAML 全部 `Color="{StaticResource ColorShadow}"`；`MonitorWindow` 结果卡与状态点改为 `SetResourceReference` 并在 `ThemeChanged` 时刷新任务选择器与图标；`MainWindow` DWM 标题栏颜色改为经 `ColorDesignTokens` 从 `GeneratedDesignTokens.For(theme)` 计算；`ColorDesignTokens.IconSurface`/`IconForeground` 与 `PiAppIcon`/`TrayIconService` 改为按当前主题动态刷新 |
+| UI-413 | ✅ | 新增 `DesktopMotionPreferences` 统一聚合全局动画开关与 `SystemParameters.ClientAreaAnimation` 并订阅 `SystemParameters.StaticPropertyChanged` 即时启停主窗口加载动画、Composer 启动动画与 Monitor 无限循环状态动画；将动画开关提升至 `GeneralSettings.AnimationsEnabled`（兼容迁移旧 `Monitor.AnimationsEnabled`）并移至设置「常规 → 外观」；`App.xaml` 下拉箭头旋转与 `MonitorWindow` 任务选择器 Popup 淡入均接入 `DesktopMotionPreferences`；WPF 动效时长统一收敛到 `GeneratedDesignTokens.Motion*` 刻度 |
 
 ---
 

@@ -19,6 +19,7 @@ using PiCompanion.Core.Activation;
 using PiCompanion.Core.Runs;
 using PiCompanion.Core.Tasks;
 using PiCompanion.Desktop.Branding;
+using PiCompanion.Desktop.Design;
 using PiCompanion.Desktop.Shell;
 using PiCompanion.Desktop.Localization;
 using PiCompanion.Desktop.Skills;
@@ -93,8 +94,11 @@ public partial class PromptComposerWindow : Window
         ThinkingComboBox.SelectionChanged += OnPrewarmInputChanged;
         AttachmentItems.ItemsSource = VisibleAttachments;
         AllAttachmentItems.ItemsSource = Attachments;
+        DesktopMotionPreferences.Instance.EffectiveAnimationsChanged += OnEffectiveAnimationsChanged;
         DesktopLocalizer.Apply(this);
     }
+
+    internal void RefreshTheme(AppTheme theme) => PiAppIcon.RefreshTheme(this, theme);
 
     public void RefreshLocalization()
     {
@@ -313,20 +317,21 @@ public partial class PromptComposerWindow : Window
         }
     }
 
+    private void OnEffectiveAnimationsChanged(object? sender, EventArgs e) =>
+        UpdateStartPendingAnimation(_isStartPending);
+
     private void UpdateStartPendingAnimation(bool pending)
     {
         StartPendingSpinnerRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         StartPendingSpinnerRotate.Angle = 0;
-        if (!pending ||
-            !_settings.Current.Monitor.AnimationsEnabled ||
-            !SystemParameters.ClientAreaAnimation)
+        if (!pending || !DesktopMotionPreferences.Instance.AnimationsEnabled)
         {
             return;
         }
 
         StartPendingSpinnerRotate.BeginAnimation(
             RotateTransform.AngleProperty,
-            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900))
+            new DoubleAnimation(0, 360, GeneratedDesignTokens.MotionSpin)
             {
                 RepeatBehavior = RepeatBehavior.Forever,
             },
@@ -700,6 +705,7 @@ public partial class PromptComposerWindow : Window
         }
         else
         {
+            DesktopMotionPreferences.Instance.EffectiveAnimationsChanged -= OnEffectiveAnimationsChanged;
             _skillCompletion.Dispose();
         }
     }

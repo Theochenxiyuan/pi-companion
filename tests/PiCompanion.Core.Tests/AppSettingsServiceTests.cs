@@ -218,4 +218,30 @@ public sealed class AppSettingsServiceTests
         }
     }
 
+    [Fact]
+    public void AnimationsEnabled_MigratesLegacyMonitorFlagToGlobalGeneralSetting()
+    {
+        var legacyDisabled = PiCompanionSettings.Default with
+        {
+            General = PiCompanionSettings.Default.General with { AnimationsEnabled = null },
+            Monitor = PiCompanionSettings.Default.Monitor with { AnimationsEnabled = false },
+        };
+
+        var normalizedLegacy = legacyDisabled.Normalize();
+        Assert.False(normalizedLegacy.EffectiveAnimationsEnabled);
+        Assert.False(normalizedLegacy.General.AnimationsEnabled);
+        Assert.False(normalizedLegacy.Monitor.AnimationsEnabled);
+
+        var globalDisabled = PiCompanionSettings.Default with
+        {
+            General = PiCompanionSettings.Default.General with { AnimationsEnabled = false },
+            Monitor = PiCompanionSettings.Default.Monitor with { AnimationsEnabled = true },
+        };
+
+        var normalizedGlobal = globalDisabled.Normalize();
+        Assert.False(normalizedGlobal.EffectiveAnimationsEnabled);
+        Assert.False(normalizedGlobal.General.AnimationsEnabled);
+        Assert.False(normalizedGlobal.Monitor.AnimationsEnabled);
+    }
+
 }

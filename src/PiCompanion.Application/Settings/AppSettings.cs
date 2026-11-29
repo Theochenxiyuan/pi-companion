@@ -21,7 +21,8 @@ public sealed record PiCompanionSettings(
             LogLevel: "information",
             UiScalePercent: 100,
             GitAutoRefreshSeconds: 0,
-            ConversationDetailLevel: "normal"),
+            ConversationDetailLevel: "normal",
+            AnimationsEnabled: true),
         new MonitorSettings(
             Position: "top-right",
             ShowOnStartup: true,
@@ -54,6 +55,9 @@ public sealed record PiCompanionSettings(
             LogDays: 30),
         new ModelVisibilitySettings([], LegacyPiScopeMigrationCompleted: true));
 
+    public bool EffectiveAnimationsEnabled =>
+        General?.AnimationsEnabled ?? Monitor?.AnimationsEnabled ?? true;
+
     public PiCompanionSettings Normalize()
     {
         var general = General ?? Default.General;
@@ -63,6 +67,7 @@ public sealed record PiCompanionSettings(
         var notifications = Notifications ?? Default.Notifications!;
         var dataRetention = DataRetention ?? Default.DataRetention!;
         var modelVisibility = ModelVisibility ?? new ModelVisibilitySettings([], LegacyPiScopeMigrationCompleted: false);
+        var animationsEnabled = general.AnimationsEnabled ?? monitor.AnimationsEnabled;
         var metadataModel = FirstNonEmpty(
             NormalizeModel(tasks.AiMetadataModel),
             NormalizeModel(tasks.AiSummaryModel),
@@ -78,13 +83,14 @@ public sealed record PiCompanionSettings(
                 ? Default.General.UiScalePercent
                 : Math.Clamp(general.UiScalePercent, 50, 200),
             NormalizeGitAutoRefreshSeconds(general.GitAutoRefreshSeconds),
-            NormalizeChoice(general.ConversationDetailLevel, ["summary", "normal", "verbose"], "normal")),
+            NormalizeChoice(general.ConversationDetailLevel, ["summary", "normal", "verbose"], "normal"),
+            animationsEnabled),
         new MonitorSettings(
             NormalizeChoice(monitor.Position, ["top-left", "top-right", "bottom-left", "bottom-right", "last-position"], "top-right"),
             monitor.ShowOnStartup,
             monitor.AlwaysOnTop,
             Math.Clamp(monitor.AutoCollapseSeconds, 0, 300),
-            monitor.AnimationsEnabled),
+            animationsEnabled),
         new TaskSettings(
             tasks.AiTitleEnabled,
             metadataModel,
@@ -173,7 +179,8 @@ public sealed record GeneralSettings(
     string LogLevel,
     int UiScalePercent = 100,
     int GitAutoRefreshSeconds = 0,
-    string? ConversationDetailLevel = "normal");
+    string? ConversationDetailLevel = "normal",
+    bool? AnimationsEnabled = null);
 
 public sealed record MonitorSettings(
     string Position,

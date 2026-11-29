@@ -28,8 +28,20 @@
   --motion-duration-fast: 120ms;
   --motion-duration-normal: 180ms;
   --motion-duration-slow: 240ms;
+  --motion-duration-spin: 750ms;
+  --motion-duration-pulse: 1600ms;
 
+  --z-index-sticky: 10;
+  --z-index-chrome: 20;
+  --z-index-topbar: 30;
+  --z-index-dropdown: 40;
   --z-index-popover: 1000;
   --z-index-dialog: 1100;
+  --z-index-confirm: 1150;
   --z-index-toast: 1200;
+  --z-index-priority: 1300;
+  --z-index-notice: 1400;
+  --z-index-editor: 1450;
+  --z-index-control-popup: 1600;
+  --z-index-top: 2400;
 }

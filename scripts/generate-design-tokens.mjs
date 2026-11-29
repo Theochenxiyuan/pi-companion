@@ -46,6 +46,11 @@ function themeCss(theme, selector) {
   for (const [name, color] of Object.entries(theme.effects)) {
     lines.push(`  --color-${kebab(name)}: ${color};`)
   }
+  lines.push('')
+
+  for (const [name, shadow] of Object.entries(theme.shadows)) {
+    lines.push(`  --shadow-${kebab(name)}: ${shadow};`)
+  }
 
   if (selector === ':root') {
     lines.push('', '  --color-running: var(--color-info);', '')
@@ -161,6 +166,11 @@ function xamlColor(key, value) {
   return `    <Color x:Key="${key}">${normalizeHex(value)}</Color>`
 }
 
+function xamlDuration(milliseconds) {
+  const seconds = milliseconds / 1000
+  return `0:0:${seconds}`
+}
+
 function generateWpf() {
   const { typography, dimensions, themes } = source
   const dark = themes.dark
@@ -214,12 +224,33 @@ function generateWpf() {
   for (const [name, value] of Object.entries(dimensions.spacing)) {
     lines.push(`    <sys:Double x:Key="Spacing${name}">${value}</sys:Double>`)
   }
+  for (const [name, value] of Object.entries(dimensions.spacing)) {
+    lines.push(`    <Thickness x:Key="SpacingThickness${name}">${value}</Thickness>`)
+  }
+  lines.push(
+    `    <Thickness x:Key="PaddingCompact">${dimensions.spacing['2']},${dimensions.spacing['1']}</Thickness>`,
+    `    <Thickness x:Key="PaddingControl">${dimensions.spacing['3']},${dimensions.spacing['2']}</Thickness>`,
+    `    <Thickness x:Key="PaddingButton">${dimensions.spacing['4']},${dimensions.spacing['2']}</Thickness>`,
+    `    <Thickness x:Key="MarginFieldTop">0,${dimensions.spacing['2']},0,0</Thickness>`,
+    `    <Thickness x:Key="MarginSectionTop">0,${dimensions.spacing['3']},0,0</Thickness>`,
+    `    <Thickness x:Key="MarginGroupTop">0,${dimensions.spacing['4']},0,0</Thickness>`,
+    '',
+  )
   for (const [name, value] of Object.entries(dimensions.radii)) {
     lines.push(`    <CornerRadius x:Key="Radius${pascal(name)}">${value}</CornerRadius>`)
   }
   for (const [name, value] of Object.entries(dimensions.controlHeights)) {
     lines.push(`    <sys:Double x:Key="ControlHeight${pascal(name)}">${value}</sys:Double>`)
   }
+  lines.push('')
+  for (const [name, value] of Object.entries(dimensions.motionDurations)) {
+    lines.push(`    <Duration x:Key="MotionDuration${pascal(name)}">${xamlDuration(value)}</Duration>`)
+  }
+  lines.push(
+    '',
+    `    <sys:Double x:Key="ShadowOpacity">${dark.desktop.shadowOpacity}</sys:Double>`,
+    `    <sys:Double x:Key="ShadowOpacitySubtle">${dark.desktop.shadowOpacitySubtle}</sys:Double>`,
+  )
   lines.push('')
 
   dark.tones.forEach((color, index) =>
@@ -287,6 +318,8 @@ function themePaletteExpression(theme) {
     colorExpression(theme.status.danger.default),
     colorExpression(theme.status.danger.surfaceEmphasis),
     colorExpression(theme.desktop.shadow),
+    `${theme.desktop.shadowOpacity}d`,
+    `${theme.desktop.shadowOpacitySubtle}d`,
     colorExpression(theme.desktop.glassWindow),
     colorExpression(theme.desktop.glassPanel),
     colorExpression(theme.desktop.accentHalo),
@@ -296,6 +329,10 @@ function themePaletteExpression(theme) {
 }
 
 function generateCsharp() {
+  const { motionDurations } = source.dimensions
+  const motionProps = Object.entries(motionDurations)
+    .map(([name, value]) => `    public static TimeSpan Motion${pascal(name)} { get; } = TimeSpan.FromMilliseconds(${value});`)
+    .join('\n')
   return `// ${generatedNotice} Do not edit by hand.
 using Color = System.Windows.Media.Color;
 
@@ -312,6 +349,8 @@ internal sealed record GeneratedThemePalette(
     Color Danger,
     Color DangerSurface,
     Color Shadow,
+    double ShadowOpacity,
+    double ShadowOpacitySubtle,
     Color GlassWindow,
     Color GlassPanel,
     Color AccentHalo,
@@ -319,6 +358,8 @@ internal sealed record GeneratedThemePalette(
 
 internal static class GeneratedDesignTokens
 {
+${motionProps}
+
     public static GeneratedThemePalette For(AppTheme theme) =>
         theme == AppTheme.Light ? Light : Dark;
 

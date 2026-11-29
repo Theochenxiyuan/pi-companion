@@ -13,13 +13,13 @@ const settingsModal = source('./components/SettingsModal.vue')
 
 describe('typography design tokens', () => {
   it('defines the shared type scale, families, weights, and line heights', () => {
-    expect(typography).toContain('--font-family-sans:')
-    expect(typography).toContain('--font-family-mono:')
+    expect(typography).toContain('--font-family-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI"')
+    expect(typography).toContain('--font-family-mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI"')
     expect(typography).toContain('--font-size-micro: 12px')
     expect(typography).toContain('--font-size-caption: 13px')
     expect(typography).toContain('--font-size-body: 15px')
     expect(typography).toContain('--font-size-title-lg: 21px')
-    expect(typography).toContain('--font-weight-medium: 550')
+    expect(typography).toContain('--font-weight-medium: 600')
     expect(typography).toContain('--font-weight-semibold: 600')
     expect(typography).toContain('--line-height-reading: 1.68')
   })

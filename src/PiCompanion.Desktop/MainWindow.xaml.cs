@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private const int DwmBorderColor = 34;
     private const int DwmCaptionColor = 35;
     private const int DwmTextColor = 36;
+    private const int DwmColorDefault = unchecked((int)0xFFFFFFFF);
     private static readonly TimeSpan BridgeReadyTimeout = TimeSpan.FromSeconds(10);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly TaskCoordinator _coordinator;
@@ -98,12 +99,12 @@ public partial class MainWindow : Window
         Action exit)
     {
         InitializeComponent();
-        PiAppIcon.ApplyTo(this);
         _coordinator = coordinator;
         _settings = settings;
         _piConfiguration = piConfiguration;
         _scheduledTaskService = scheduledTaskService;
         _theme = theme;
+        PiAppIcon.ApplyTo(this, theme);
         _applySettings = applySettings;
         _showMonitor = showMonitor;
         _toggleMonitor = toggleMonitor;
@@ -117,6 +118,7 @@ public partial class MainWindow : Window
         _coordinator.EvidenceChanged += OnEvidenceChanged;
         _coordinator.TaskTemplatesChanged += OnTaskTemplatesChanged;
         _coordinator.ScheduledTasksChanged += OnScheduledTasksChanged;
+        DesktopMotionPreferences.Instance.EffectiveAnimationsChanged += OnEffectiveAnimationsChanged;
         DesktopLocalizer.Apply(this);
         System.Windows.Automation.AutomationProperties.SetName(
             ChatWebView,
@@ -158,6 +160,7 @@ public partial class MainWindow : Window
     internal void ApplyTheme(AppTheme theme)
     {
         _theme = theme;
+        PiAppIcon.RefreshTheme(this, theme);
         ApplyWindowChromeTheme();
         if (ChatWebView.CoreWebView2 is not null)
         {
@@ -179,9 +182,10 @@ public partial class MainWindow : Window
             _ = DwmSetWindowAttribute(handle, DwmUseImmersiveDarkModeBefore20H1, ref enabled, sizeof(int));
         }
 
-        var borderColor = _theme == AppTheme.Dark ? 0x00292929 : 0x00DCDCDC;
-        var captionColor = _theme == AppTheme.Dark ? 0x00101010 : 0x00F7F7F7;
-        var textColor = _theme == AppTheme.Dark ? 0x00EDEDED : 0x00202020;
+        var highContrast = SystemParameters.HighContrast;
+        var borderColor = highContrast ? DwmColorDefault : ColorDesignTokens.DwmBorderColorRef(_theme);
+        var captionColor = highContrast ? DwmColorDefault : ColorDesignTokens.DwmCaptionColorRef(_theme);
+        var textColor = highContrast ? DwmColorDefault : ColorDesignTokens.DwmTextColorRef(_theme);
         _ = DwmSetWindowAttribute(handle, DwmBorderColor, ref borderColor, sizeof(int));
         _ = DwmSetWindowAttribute(handle, DwmCaptionColor, ref captionColor, sizeof(int));
         _ = DwmSetWindowAttribute(handle, DwmTextColor, ref textColor, sizeof(int));
@@ -378,19 +382,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnEffectiveAnimationsChanged(object? sender, EventArgs e)
+    {
+        if (LoadingPanel.Visibility == Visibility.Visible &&
+            LoadingErrorActions.Visibility != Visibility.Visible)
+        {
+            StartLoadingAnimation();
+        }
+    }
+
     private void StartLoadingAnimation()
     {
         LoadingSpinner.Visibility = Visibility.Visible;
         LoadingSpinnerRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         LoadingSpinnerRotate.Angle = 0;
-        if (!_settings.Current.Monitor.AnimationsEnabled || !SystemParameters.ClientAreaAnimation)
+        if (!DesktopMotionPreferences.Instance.AnimationsEnabled)
         {
             return;
         }
 
         LoadingSpinnerRotate.BeginAnimation(
             RotateTransform.AngleProperty,
-            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900))
+            new DoubleAnimation(0, 360, GeneratedDesignTokens.MotionSpin)
             {
                 RepeatBehavior = RepeatBehavior.Forever,
             },
@@ -429,13 +442,13 @@ public partial class MainWindow : Window
         ChatWebView.Visibility = Visibility.Visible;
         StopLoadingAnimation();
 
-        if (!_settings.Current.Monitor.AnimationsEnabled || !SystemParameters.ClientAreaAnimation)
+        if (!DesktopMotionPreferences.Instance.AnimationsEnabled)
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
-        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140));
+        var fade = new DoubleAnimation(1, 0, GeneratedDesignTokens.MotionFast);
         fade.Completed += (_, _) =>
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
@@ -3238,6 +3251,7 @@ public partial class MainWindow : Window
         _coordinator.EvidenceChanged -= OnEvidenceChanged;
         _coordinator.TaskTemplatesChanged -= OnTaskTemplatesChanged;
         _coordinator.ScheduledTasksChanged -= OnScheduledTasksChanged;
+        DesktopMotionPreferences.Instance.EffectiveAnimationsChanged -= OnEffectiveAnimationsChanged;
         _bridgeReadyTimer.Stop();
         _bridgeReadyTimer.Tick -= OnBridgeReadyTimeout;
         CancelPendingSkillImports();
