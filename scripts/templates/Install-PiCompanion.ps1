@@ -78,9 +78,23 @@ else {
 # Update in place: removing the package first would delete any data Windows kept in its private folder.
 Add-AppxPackage @addArguments
 
+$installed = Get-AppxPackage -Name $packageName -ErrorAction SilentlyContinue | Select-Object -First 1
+$runKeyPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$existingRunValue = (Get-ItemProperty -Path $runKeyPath -Name 'PiCompanion' -ErrorAction SilentlyContinue).PiCompanion
+if (![string]::IsNullOrWhiteSpace($existingRunValue) -and $null -ne $installed) {
+    $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\PiCompanion.exe'
+    $startupTarget = if (Test-Path -LiteralPath $aliasPath) {
+        $aliasPath
+    }
+    else {
+        Join-Path $installed.InstallLocation 'PiCompanion.Desktop.exe'
+    }
+    Set-ItemProperty -Path $runKeyPath -Name 'PiCompanion' -Value "`"$startupTarget`" --background"
+    Write-Host "已同步开机自启目标为：$startupTarget" -ForegroundColor Cyan
+}
+
 Write-Host 'Pi Companion 安装完成，可以从开始菜单或资源管理器右键菜单启动。' -ForegroundColor Green
 if ($Launch) {
-    $installed = Get-AppxPackage -Name $packageName | Select-Object -First 1
     if ($null -ne $installed) {
         Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!PiCompanion"
     }

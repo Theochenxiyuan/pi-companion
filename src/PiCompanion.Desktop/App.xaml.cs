@@ -10,6 +10,7 @@ using PiCompanion.Application.Skills;
 using PiCompanion.Application.Tasks;
 using PiCompanion.Core.Activation;
 using PiCompanion.Desktop.Activation;
+using PiCompanion.Desktop.Settings;
 using PiCompanion.Desktop.Shell;
 
 namespace PiCompanion.Desktop;
@@ -74,6 +75,7 @@ public partial class App : System.Windows.Application
         {
             var eventStore = SqliteRunEventStore.CreateDefault();
             var settings = new AppSettingsService(eventStore);
+            DevelopmentStartupRegistration.Sync(settings.Current.General.LaunchAtLogin);
             var skillDiscovery = new SkillDiscoveryService();
             var piConfiguration = PiConfigurationService.CreateDefault();
             string ResolveScheduledDefaultModel()
