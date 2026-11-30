@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$Version = '0.5.0-preview',
+    [string]$Version = '0.5.6-preview',
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [string]$Publisher = 'CN=Pi Companion',

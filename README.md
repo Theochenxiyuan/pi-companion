@@ -32,8 +32,8 @@
 ### 方式一：MSIX 安装包（推荐，包含右键菜单与开始菜单入口）
 
 下载以下三个文件到同一目录：
-- `PiCompanion-v0.5.0-preview-win-x64.msix`
-- `PiCompanion-v0.5.0-preview-win-x64.cer`
+- `PiCompanion-v0.5.6-preview-win-x64.msix`
+- `PiCompanion-v0.5.6-preview-win-x64.cer`
 - `Install-PiCompanion.ps1`
 
 在下载目录打开 PowerShell 运行安装脚本（首次安装会请求管理员权限以信任预览版自签名证书）：
@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-PiCompanion.ps1 -Launch
 
 ### 方式二：便携版 ZIP（免安装）
 
-下载并解压 `PiCompanion-v0.5.0-preview-win-x64-portable.zip`，直接运行目录中的 `PiCompanion.Desktop.exe` 即可使用完整桌面与 Agent 功能（不包含资源管理器右键菜单扩展）。
+下载并解压 `PiCompanion-v0.5.6-preview-win-x64-portable.zip`，直接运行目录中的 `PiCompanion.Desktop.exe` 即可使用完整桌面与 Agent 功能（不包含资源管理器右键菜单扩展）。
 
 ---
 
@@ -100,7 +100,7 @@ Set-Location pi-companion
 .\scripts\audit-dependencies.ps1
 
 # 生成自签名 MSIX 安装包与便携版 ZIP（输出至 artifacts/release/）
-.\scripts\package-release.ps1 -Version 0.5.0-preview -Configuration Release
+.\scripts\package-release.ps1 -Version 0.5.6-preview -Configuration Release
 ```
 
 在开发环境中单独调试资源管理器右键菜单（需开启 Windows 开发人员模式）：
