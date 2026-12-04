@@ -1,22 +1,20 @@
-using System.Buffers.Binary;
 using System.IO;
 using System.IO.Pipes;
-using PiCompanion.Core.Activation;
 
 namespace PiCompanion.Desktop.Activation;
 
 internal sealed class ActivationPipeServer : IDisposable
 {
-    private readonly Action<ExplorerActivationRequest> _onActivation;
+    private readonly Action _onActivate;
     private readonly Action<Exception>? _onError;
     private readonly CancellationTokenSource _shutdown = new();
     private Task? _listenTask;
 
     public ActivationPipeServer(
-        Action<ExplorerActivationRequest> onActivation,
+        Action onActivate,
         Action<Exception>? onError = null)
     {
-        _onActivation = onActivation;
+        _onActivate = onActivate;
         _onError = onError;
     }
 
@@ -24,7 +22,7 @@ internal sealed class ActivationPipeServer : IDisposable
     {
         if (_listenTask is not null)
         {
-            throw new InvalidOperationException("Explorer 激活管道已经启动。");
+            throw new InvalidOperationException("单实例激活管道已经启动。");
         }
 
         _listenTask = Task.Run(() => ListenAsync(_shutdown.Token));
@@ -52,14 +50,18 @@ internal sealed class ActivationPipeServer : IDisposable
             {
                 await using var pipe = CreateServer();
                 await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
-                var request = await ReadRequestAsync(pipe, cancellationToken).ConfigureAwait(false);
-                _onActivation(request);
+                var buffer = new byte[1];
+                var read = await pipe.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                if (read > 0)
+                {
+                    _onActivate();
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
-            catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 _onError?.Invoke(exception);
             }
@@ -72,23 +74,6 @@ internal sealed class ActivationPipeServer : IDisposable
         4,
         PipeTransmissionMode.Byte,
         PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly,
-        4096,
-        ExplorerActivationProtocol.MaximumPayloadBytes + sizeof(int));
-
-    private static async Task<ExplorerActivationRequest> ReadRequestAsync(
-        Stream stream,
-        CancellationToken cancellationToken)
-    {
-        var header = new byte[sizeof(int)];
-        await stream.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
-        var length = BinaryPrimitives.ReadInt32LittleEndian(header);
-        if (length <= 0 || length > ExplorerActivationProtocol.MaximumPayloadBytes)
-        {
-            throw new InvalidDataException("Explorer 激活请求的帧长度无效。");
-        }
-
-        var payload = new byte[length];
-        await stream.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
-        return ExplorerActivationCodec.Deserialize(payload);
-    }
+        64,
+        64);
 }

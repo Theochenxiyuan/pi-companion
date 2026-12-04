@@ -20,28 +20,6 @@ internal static partial class WindowPlacementService
         Place(window, cursor, nearCursor: true);
     }
 
-    public static void PlaceNearActivation(
-        Window window,
-        ScreenPoint? cursorPosition,
-        long explorerWindowHandle)
-    {
-        NativePoint anchor;
-        if (cursorPosition is not null)
-        {
-            anchor = new NativePoint { X = cursorPosition.X, Y = cursorPosition.Y };
-        }
-        else if (TryGetWindowCenter(explorerWindowHandle, out var windowCenter))
-        {
-            anchor = windowCenter;
-        }
-        else if (!GetCursorPos(out anchor))
-        {
-            anchor = new NativePoint();
-        }
-
-        Place(window, anchor, nearCursor: true);
-    }
-
     public static void PlaceTopRight(Window window)
     {
         _ = GetCursorPos(out var cursor);
@@ -565,35 +543,9 @@ internal static partial class WindowPlacementService
         }
     }
 
-    private static bool TryGetWindowCenter(long windowHandle, out NativePoint center)
-    {
-        center = default;
-        if (windowHandle == 0)
-        {
-            return false;
-        }
-
-        var handle = new IntPtr(windowHandle);
-        if (!IsWindow(handle) || !GetWindowRect(handle, out var rect))
-        {
-            return false;
-        }
-
-        center = new NativePoint
-        {
-            X = rect.Left + ((rect.Right - rect.Left) / 2),
-            Y = rect.Top + ((rect.Bottom - rect.Top) / 2),
-        };
-        return true;
-    }
-
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetCursorPos(out NativePoint point);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool IsWindow(IntPtr window);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

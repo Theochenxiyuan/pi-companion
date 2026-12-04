@@ -25,7 +25,6 @@ const nativeMonitorCode = source('../../PiCompanion.Desktop/Monitor/MonitorWindo
 const nativeImplementation = [
   source('../../PiCompanion.Desktop/MainWindow.xaml'),
   source('../../PiCompanion.Desktop/Monitor/MonitorWindow.xaml'),
-  source('../../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml'),
 ].join('\n')
 
 describe('color design tokens', () => {
@@ -156,7 +155,6 @@ describe('contrast-sensitive usages', () => {
   it('uses the fixed overlay foreground and inverse danger button text', () => {
     expect(globalStyles).toContain('background: var(--color-overlay-solid); color: var(--color-on-overlay); }')
     expect(globalStyles).not.toMatch(/overlay-solid\); color: var\(--color-text-primary\)/u)
-    expect(nativeImplementation).toMatch(/Content="启用完全访问"\s+Background="\{DynamicResource DangerBrush\}"\s+Foreground="\{DynamicResource TextInverseBrush\}"/u)
     expect(nativeTokens).toContain('<SolidColorBrush x:Key="FocusBrush" Color="{DynamicResource ColorNeutral350}" />')
     expect(nativeThemeManager).toContain('SetBrush("FocusBrush", palette.Tones[11]);')
   })

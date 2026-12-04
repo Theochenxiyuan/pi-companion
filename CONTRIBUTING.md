@@ -49,7 +49,7 @@ Set-Location ..\..
 dotnet test PiCompanion.sln -c Release
 ```
 
-提交 Pull Request 前仍应运行完整构建，因为它还会验证 Web Search Extension、Explorer Command 和原生冒烟测试。
+提交 Pull Request 前仍应运行完整构建，因为它还会验证 Web Search Extension、前端和 .NET 测试。
 
 ## 提交要求
 

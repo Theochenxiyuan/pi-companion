@@ -82,12 +82,6 @@ if ('dotnet' -in $failedIds) {
     Install-WingetPackage 'Microsoft.DotNet.SDK.10'
 }
 
-if ('visual-studio' -in $failedIds) {
-    Install-WingetPackage 'Microsoft.VisualStudio.2022.BuildTools' `
-        -Override '--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended' `
-        -Force
-}
-
 if ('webview2' -in $failedIds) {
     Install-WingetPackage 'Microsoft.EdgeWebView2Runtime'
 }

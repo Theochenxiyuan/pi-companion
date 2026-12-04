@@ -1,5 +1,7 @@
 namespace PiCompanion.Core.Activation;
 
+public sealed record ScreenPoint(int X, int Y);
+
 public readonly record struct PixelRect(int Left, int Top, int Right, int Bottom)
 {
     public int Width => Math.Max(0, Right - Left);

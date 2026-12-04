@@ -11,8 +11,6 @@ const monitorCode = source('../../PiCompanion.Desktop/Monitor/MonitorWindow.xaml
 const monitorAnimationCode = source('../../PiCompanion.Desktop/Monitor/MonitorWindow.StatusAnimation.cs')
 const monitorView = source('../../PiCompanion.Desktop/Monitor/MonitorWindow.xaml')
 const appView = source('../../PiCompanion.Desktop/App.xaml')
-const promptComposerCode = source('../../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml.cs')
-const promptComposerView = source('../../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml')
 const skillCompletionCode = source('../../PiCompanion.Desktop/Skills/SkillCompletionController.cs')
 const desktopLocalizer = source('../../PiCompanion.Desktop/Localization/DesktopLocalizer.cs')
 const settingsModel = source('../../PiCompanion.Application/Settings/AppSettings.cs')
@@ -195,10 +193,6 @@ describe('Monitor expand and collapse behavior', () => {
   })
 
   it('offers contextual skill completion only in task-composing inputs', () => {
-    expect(promptComposerView).toContain('x:Name="SkillSuggestionPopup"')
-    expect(promptComposerView).toContain('x:Name="SkillSuggestionList"')
-    expect(promptComposerCode).toContain('PromptTextBox,')
-    expect(promptComposerCode).toContain('TaskScopeKind.Workspace')
     expect(monitorView).toContain('PlacementTarget="{Binding ElementName=DirectionTextBox}"')
     expect(monitorCode).toContain('ReferenceEquals(sender, DirectionTextBox)')
     expect(monitorCode).toContain('_skillCompletion.HandlePreviewKeyDown(e)')

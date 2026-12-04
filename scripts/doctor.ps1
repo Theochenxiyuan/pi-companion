@@ -251,27 +251,6 @@ else {
     }
 }
 
-$programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
-$vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
-$visualStudioPath = $null
-if (Test-Path -LiteralPath $vswhere -PathType Leaf) {
-    $visualStudioPath = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Select-Object -First 1)
-}
-
-if ([string]::IsNullOrWhiteSpace([string]$visualStudioPath)) {
-    Add-Check 'visual-studio' 'Visual Studio 2022 C++ Build Tools' 'fail' $true '未找到 x64 C++ 工具链。' '安装 Visual Studio 2022 Build Tools，并选择“使用 C++ 的桌面开发”工作负载及推荐组件。'
-}
-else {
-    $msbuild = Join-Path ([string]$visualStudioPath) 'MSBuild\Current\Bin\MSBuild.exe'
-    $vsVersion = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property catalog_productDisplayVersion 2>$null | Select-Object -First 1)
-    if (Test-Path -LiteralPath $msbuild -PathType Leaf) {
-        Add-Check 'visual-studio' 'Visual Studio 2022 C++ Build Tools' 'pass' $true "Build Tools $vsVersion"
-    }
-    else {
-        Add-Check 'visual-studio' 'Visual Studio 2022 C++ Build Tools' 'fail' $true '已找到 Visual Studio，但缺少 MSBuild。' '通过 Visual Studio Installer 修复 Build Tools 安装。'
-    }
-}
-
 $webView2Version = Find-WebView2Version
 if ($null -eq $webView2Version) {
     Add-Check 'webview2' 'Microsoft Edge WebView2 Runtime' 'fail' $true '未找到 WebView2 Runtime。' '运行 scripts/bootstrap.ps1 -InstallMissing，或安装 Evergreen WebView2 Runtime。'
@@ -302,20 +281,10 @@ $makeAppx = Get-ChildItem -LiteralPath $windowsKitBin -Directory -ErrorAction Si
     Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
     Select-Object -First 1
 if ([string]::IsNullOrWhiteSpace([string]$makeAppx)) {
-    Add-Check 'makeappx' 'Windows SDK MakeAppx' 'warn' $false '未找到 makeappx.exe。' '仅安装 Explorer 右键菜单时需要；在 Visual Studio Installer 中添加推荐的 Windows SDK。'
+    Add-Check 'makeappx' 'Windows SDK MakeAppx' 'warn' $false '未找到 makeappx.exe。' '仅打包正式 MSIX 安装包时需要；在 Visual Studio Installer 中添加推荐的 Windows SDK。'
 }
 else {
-    Add-Check 'makeappx' 'Windows SDK MakeAppx' 'pass' $false 'Explorer 开发包验证工具可用。'
-}
-
-$developerPolicy = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
-$developerMode = (Get-PropertyValue $developerPolicy 'AllowDevelopmentWithoutDevLicense') -eq 1 -or
-    (Get-PropertyValue $developerPolicy 'AllowAllTrustedApps') -eq 1
-if ($developerMode) {
-    Add-Check 'developer-mode' 'Windows 开发人员模式/旁加载' 'pass' $false 'Explorer 右键菜单开发包可以注册。'
-}
-else {
-    Add-Check 'developer-mode' 'Windows 开发人员模式/旁加载' 'warn' $false '未启用。核心应用不受影响。' '仅安装未签名的 Explorer 右键菜单时需要在 Windows 设置中手动开启。'
+    Add-Check 'makeappx' 'Windows SDK MakeAppx' 'pass' $false 'MSIX 打包工具可用。'
 }
 
 $requiredFailures = @($results | Where-Object { $_.required -and $_.status -eq 'fail' }).Count

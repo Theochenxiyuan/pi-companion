@@ -4,13 +4,12 @@
 [![Release](https://img.shields.io/github/v/release/Theochenxiyuan/pi-companion?include_prereleases&label=Release)](https://github.com/Theochenxiyuan/pi-companion/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Pi Companion** 是一款专为 Windows 11 打造的本地 AI Agent 桌面应用。它将 Windows 资源管理器右键菜单、多工作区任务对话、文件与 Git 变更检视、后台任务监视器整合在同一套原生交互体验中。
+**Pi Companion** 是一款专为 Windows 11 打造的本地 AI Agent 桌面应用。它将多工作区任务对话、文件与 Git 变更检视、后台任务监视器与定时计划整合在同一套原生交互体验中。
 
 ---
 
 ## 核心特性
 
-- **资源管理器即入口**：在 Windows 11 资源管理器任意文件夹或文件上右键即可呼出快捷提问框，自动携带所选上下文发起任务。
 - **多工作区与并发执行**：支持在多个本地项目与通用对话之间自由切换，不同目录的任务可在后台并行推进。
 - **透明可控的执行过程**：实时展示推理思考、工具调用、终端输出与文件变更，内置桌面悬浮监视器（Monitor）与系统通知提醒。
 - **工作区文件与 Git 集成**：在对话侧栏直接浏览目录树、对比差异、暂存文件并创建本地 Git 提交。
@@ -29,7 +28,7 @@
 
 前往 [**GitHub Releases**](https://github.com/Theochenxiyuan/pi-companion/releases) 下载最新版本：
 
-### 方式一：MSIX 安装包（推荐，包含右键菜单与开始菜单入口）
+### 方式一：MSIX 安装包（推荐，包含开始菜单入口）
 
 下载以下三个文件到同一目录：
 - `PiCompanion-v0.5.6-preview-win-x64.msix`
@@ -42,11 +41,11 @@
 powershell -ExecutionPolicy Bypass -File .\Install-PiCompanion.ps1 -Launch
 ```
 
-安装完成后即可从 Windows 开始菜单启动 **Pi Companion**，或在文件资源管理器右键菜单中使用 **Ask Pi Companion**。
+安装完成后即可从 Windows 开始菜单启动 **Pi Companion**。
 
 ### 方式二：便携版 ZIP（免安装）
 
-下载并解压 `PiCompanion-v0.5.6-preview-win-x64-portable.zip`，直接运行目录中的 `PiCompanion.Desktop.exe` 即可使用完整桌面与 Agent 功能（不包含资源管理器右键菜单扩展）。
+下载并解压 `PiCompanion-v0.5.6-preview-win-x64-portable.zip`，直接运行目录中的 `PiCompanion.Desktop.exe` 即可使用完整桌面与 Agent 功能。
 
 ---
 
@@ -69,7 +68,7 @@ Pi Companion 在本机直接驱动 Agent 执行操作，设计上遵循最小权
 
 ### 1. 环境准备与快速启动
 
-开发环境需要 Windows 11 x64、.NET 10 SDK、Node.js 24、Visual Studio 2022 Build Tools（含 x64 C++ 工具链）以及全局安装的 `@earendil-works/pi-coding-agent@1.5.1`。
+开发环境需要 Windows 11 x64、.NET 10 SDK、Node.js 24 以及全局安装的 `@earendil-works/pi-coding-agent@1.5.1`。
 
 ```powershell
 git clone https://github.com/Theochenxiyuan/pi-companion.git
@@ -93,7 +92,7 @@ Set-Location pi-companion
 ### 2. 完整构建、测试与打包
 
 ```powershell
-# 运行全量 Release 构建与自动化测试（WebSearch 扩展 + Vue 前端 + .NET + C++ Explorer 冒烟测试）
+# 运行全量 Release 构建与自动化测试（WebSearch 扩展 + Vue 前端 + .NET）
 .\scripts\build.ps1 -Configuration Release
 
 # 依赖漏洞审计
@@ -101,14 +100,6 @@ Set-Location pi-companion
 
 # 生成自签名 MSIX 安装包与便携版 ZIP（输出至 artifacts/release/）
 .\scripts\package-release.ps1 -Version 0.5.6-preview -Configuration Release
-```
-
-在开发环境中单独调试资源管理器右键菜单（需开启 Windows 开发人员模式）：
-
-```powershell
-.\scripts\install-explorer-integration.ps1 -Configuration Release -NoBuild
-# 卸载开发版右键菜单注册
-.\scripts\uninstall-explorer-integration.ps1
 ```
 
 ---
@@ -122,12 +113,10 @@ src/
   PiCompanion.Extension/            工具权限控制、文件备份、MCP 与模型配置适配器
   PiCompanion.WebSearchExtension/   内置官方 Provider 原生联网搜索扩展
   PiCompanion.Chat/                 Vue 3 + TypeScript Agent Chat 界面
-  PiCompanion.Desktop/              WPF 桌面外壳、悬浮监视器、快速提问框与 WebView2 宿主
-  PiCompanion.ExplorerCommand/      Windows 11 C++ IExplorerCommand 右键菜单扩展
+  PiCompanion.Desktop/              WPF 桌面外壳、悬浮监视器与 WebView2 宿主
   PiCompanion.Packaging/            MSIX 包清单模板
 tests/
   PiCompanion.Core.Tests/           .NET 核心与应用层测试
-  PiCompanion.ExplorerCommand.Smoke/ Explorer COM 扩展冒烟测试
 ```
 
 更多文档：

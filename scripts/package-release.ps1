@@ -97,10 +97,6 @@ if (Test-Path -LiteralPath $devMarker) {
     Remove-Item -LiteralPath $devMarker -Force
 }
 
-$nativeOutput = Join-Path $repositoryRoot "src\PiCompanion.ExplorerCommand\bin\$Configuration\x64"
-Copy-Item -LiteralPath (Join-Path $nativeOutput 'PiCompanion.ExplorerCommand.dll') -Destination $publishDir -Force
-Copy-Item -LiteralPath (Join-Path $nativeOutput 'PiCompanion.ico') -Destination $publishDir -Force
-
 Write-Host "Bundling private Node.js and Pi Runtime $piVersion..." -ForegroundColor Cyan
 $piRuntimeDir = Join-Path $publishDir 'PiRuntime'
 New-Item -ItemType Directory -Path $piRuntimeDir -Force | Out-Null
@@ -233,8 +229,7 @@ $binariesToSign = @(
     (Join-Path $publishDir 'PiCompanion.Desktop.exe'),
     (Join-Path $publishDir 'PiCompanion.Desktop.dll'),
     (Join-Path $publishDir 'PiCompanion.Application.dll'),
-    (Join-Path $publishDir 'PiCompanion.Core.dll'),
-    (Join-Path $publishDir 'PiCompanion.ExplorerCommand.dll')
+    (Join-Path $publishDir 'PiCompanion.Core.dll')
 ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
 
 if ($binariesToSign.Count -gt 0 -and (![string]::IsNullOrWhiteSpace($PfxPath) -or ![string]::IsNullOrWhiteSpace($signingThumbprint))) {

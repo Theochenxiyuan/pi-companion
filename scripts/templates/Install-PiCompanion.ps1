@@ -93,7 +93,7 @@ if (![string]::IsNullOrWhiteSpace($existingRunValue) -and $null -ne $installed) 
     Write-Host "已同步开机自启目标为：$startupTarget" -ForegroundColor Cyan
 }
 
-Write-Host 'Pi Companion 安装完成，可以从开始菜单或资源管理器右键菜单启动。' -ForegroundColor Green
+Write-Host 'Pi Companion 安装完成，可以从开始菜单启动。' -ForegroundColor Green
 if ($Launch) {
     if ($null -ne $installed) {
         Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!PiCompanion"

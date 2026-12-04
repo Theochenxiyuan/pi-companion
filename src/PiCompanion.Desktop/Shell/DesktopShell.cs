@@ -4,14 +4,12 @@ using PiCompanion.Application.PiRpc;
 using PiCompanion.Application.Settings;
 using PiCompanion.Application.Skills;
 using PiCompanion.Application.Tasks;
-using PiCompanion.Core.Activation;
 using PiCompanion.Core.Runs;
 using PiCompanion.Core.Tasks;
 using PiCompanion.Desktop.Branding;
 using PiCompanion.Desktop.Design;
 using PiCompanion.Desktop.Monitor;
 using PiCompanion.Desktop.Localization;
-using PiCompanion.Desktop.PromptComposer;
 using PiCompanion.Desktop.Skills;
 using PiCompanion.Desktop.Tray;
 
@@ -20,7 +18,6 @@ namespace PiCompanion.Desktop.Shell;
 public sealed class DesktopShell : IDisposable
 {
     private readonly MainWindow _chatWindow;
-    private readonly PromptComposerWindow _composerWindow;
     private readonly MonitorWindow _monitorWindow;
     private readonly TrayIconService _trayIcon;
     private readonly AppSettingsService _settings;
@@ -43,16 +40,7 @@ public sealed class DesktopShell : IDisposable
         _themeManager = new ThemeManager(_settings.Current.General.Theme);
         PiAppIcon.SetTheme(_themeManager.CurrentTheme);
         MainWindow? chatWindow = null;
-        MonitorWindow? monitorWindow = null;
         var skillCompletion = new SkillCompletionProvider(skillDiscovery);
-
-        _composerWindow = new PromptComposerWindow(
-            coordinator,
-            settings,
-            piConfiguration,
-            skillCompletion,
-            draft => chatWindow?.OpenWithDraft(draft),
-            () => monitorWindow?.ShowWithoutActivation());
 
         _monitorWindow = new MonitorWindow(
             coordinator,
@@ -61,7 +49,6 @@ public sealed class DesktopShell : IDisposable
             () => chatWindow?.OpenCurrentTask(),
             () => chatWindow?.OpenNewTask(),
             Exit);
-        monitorWindow = _monitorWindow;
         _monitorWindow.ApplySettings(_settings.Current.Monitor);
 
         _chatWindow = new MainWindow(
@@ -89,20 +76,9 @@ public sealed class DesktopShell : IDisposable
         coordinator.TaskChanged += OnProjectionChanged;
     }
 
-    public void Start(ExplorerActivationRequest? initialActivation = null, bool startInBackground = false)
+    public void Start(bool startInBackground = false)
     {
         _trayIcon.Show();
-        if (initialActivation is not null)
-        {
-            if (_settings.Current.Monitor.ShowOnStartup)
-            {
-                _monitorWindow.ShowWithoutActivation();
-            }
-
-            HandleExplorerActivation(initialActivation);
-            return;
-        }
-
         if (!startInBackground)
         {
             _chatWindow.Show();
@@ -114,18 +90,9 @@ public sealed class DesktopShell : IDisposable
         }
     }
 
-    public void HandleExplorerActivation(ExplorerActivationRequest request)
+    public void ActivateMainWindow()
     {
-        if (string.Equals(
-            request.InvocationKind,
-            Activation.ExplorerActivationFactory.ActivateWindowInvocationKind,
-            StringComparison.OrdinalIgnoreCase))
-        {
-            _chatWindow.ShowAndActivate();
-            return;
-        }
-
-        _composerWindow.ShowActivation(request);
+        _chatWindow.ShowAndActivate();
     }
 
     public void Dispose()
@@ -164,7 +131,7 @@ public sealed class DesktopShell : IDisposable
 
             var notification = _settings.Current.Notifications!;
             if (notification.OnlyWhenAppIsInBackground &&
-                (_chatWindow.IsActive || _monitorWindow.IsActive || _composerWindow.IsActive))
+                (_chatWindow.IsActive || _monitorWindow.IsActive))
             {
                 return;
             }
@@ -220,13 +187,10 @@ public sealed class DesktopShell : IDisposable
         _themeManager.SetPreference(settings.General.Theme);
         DesktopLocalizer.SetLanguage(settings.General.Language);
         DesktopLocalizer.Apply(_chatWindow);
-        DesktopLocalizer.Apply(_composerWindow);
         DesktopLocalizer.Apply(_monitorWindow);
         _monitorWindow.ApplySettings(settings.Monitor);
-        _composerWindow.ApplySettings(settings.Agent, settings.Tasks);
         _chatWindow.RefreshLocalization();
         _monitorWindow.RefreshLocalization();
-        _composerWindow.RefreshLocalization();
         _trayIcon.RefreshLocalization();
     }
 
@@ -234,7 +198,6 @@ public sealed class DesktopShell : IDisposable
     {
         _chatWindow.ApplyTheme(theme);
         _monitorWindow.RefreshTheme(theme);
-        _composerWindow.RefreshTheme(theme);
         _trayIcon.RefreshTheme(theme);
     }
 
@@ -249,8 +212,6 @@ public sealed class DesktopShell : IDisposable
         _trayIcon.Dispose();
         _chatWindow.AllowClose = true;
         _chatWindow.Close();
-        _composerWindow.AllowClose = true;
-        _composerWindow.Close();
         _monitorWindow.AllowClose = true;
         _monitorWindow.Close();
         System.Windows.Application.Current.Shutdown();

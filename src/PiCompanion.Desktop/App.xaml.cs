@@ -8,7 +8,6 @@ using PiCompanion.Application.PiRpc;
 using PiCompanion.Application.Settings;
 using PiCompanion.Application.Skills;
 using PiCompanion.Application.Tasks;
-using PiCompanion.Core.Activation;
 using PiCompanion.Desktop.Activation;
 using PiCompanion.Desktop.Settings;
 using PiCompanion.Desktop.Shell;
@@ -29,36 +28,15 @@ public partial class App : System.Windows.Application
         ProcessEnvironmentBootstrap.EnsureWindowsDirectoryEnvironment();
         base.OnStartup(e);
 
-        ExplorerActivationRequest? initialActivation;
-        try
-        {
-            initialActivation = ActivationFileStore.ReadFromArguments(e.Args);
-            if (initialActivation is null && e.Args.Contains("--explorer-preview", StringComparer.OrdinalIgnoreCase))
-            {
-                initialActivation = ExplorerActivationFactory.CreatePreview();
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            WriteLocalLog("activation-file-error.log", exception.ToString());
-            Shutdown(-1);
-            return;
-        }
+        var startInBackground = e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase);
 
         _instanceMutex = new Mutex(true, InstanceMutexName, out var ownsMutex);
         if (!ownsMutex)
         {
-            var activationToForward = initialActivation;
-            if (activationToForward is null &&
-                !e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase))
+            if (!startInBackground &&
+                !ActivationPipeClient.TryActivateExisting(TimeSpan.FromSeconds(2)))
             {
-                activationToForward = ExplorerActivationFactory.CreateWindowActivation();
-            }
-
-            if (activationToForward is not null &&
-                !ActivationPipeClient.TrySend(activationToForward, TimeSpan.FromSeconds(2)))
-            {
-                WriteLocalLog("activation-forwarding-error.log", "现有实例未在超时内接受 Explorer 激活请求。");
+                WriteLocalLog("activation-forwarding-error.log", "现有实例未在超时内接受激活请求。");
             }
 
             Shutdown();
@@ -121,13 +99,11 @@ public partial class App : System.Windows.Application
                 skillDiscovery,
                 _scheduledTaskService);
             _activationServer = new ActivationPipeServer(
-                request => _ = Dispatcher.InvokeAsync(() => _shell?.HandleExplorerActivation(request)),
+                () => _ = Dispatcher.InvokeAsync(() => _shell?.ActivateMainWindow()),
                 exception => WriteLocalLog("activation-pipe-error.log", exception.ToString()));
             _activationServer.Start();
             _scheduledTaskService.Start();
-            _shell.Start(
-                initialActivation,
-                startInBackground: e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase));
+            _shell.Start(startInBackground: startInBackground);
         }
         catch (Exception exception)
         {

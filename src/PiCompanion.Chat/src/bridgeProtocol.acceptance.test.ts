@@ -76,10 +76,6 @@ describe('desktop bridge protocol contract', () => {
       process.cwd(),
       '../PiCompanion.Desktop/MainWindow.xaml.cs',
     ), 'utf8')
-    const promptComposer = readFileSync(resolve(
-      process.cwd(),
-      '../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml.cs',
-    ), 'utf8')
     const piSettings = readFileSync(resolve(
       process.cwd(),
       '../PiCompanion.Extension/pi-settings.mjs',
@@ -87,7 +83,6 @@ describe('desktop bridge protocol contract', () => {
 
     expect(appSettings).toContain('IReadOnlyList<string> HiddenModelReferences')
     expect(appSettings).toContain('TryMigrateLegacyModelVisibility')
-    expect(promptComposer).toContain('_settings.Current.ModelVisibility!.HiddenModelReferences')
     expect(mainWindow).not.toContain('case "SavePiEnabledModels":')
     expect(piSettings).not.toContain("input.action === 'save-enabled-models'")
   })
@@ -160,7 +155,7 @@ describe('desktop bridge protocol contract', () => {
     expect(metadataGenerator).not.toContain('"--no-skills"')
   })
 
-  it('exposes persisted task templates as reusable composer drafts', () => {
+  it('exposes persisted task templates in the bridge contract', () => {
     const desktopContracts = readFileSync(resolve(
       process.cwd(),
       '../PiCompanion.Desktop/ChatHost/BridgeContracts.cs',
@@ -168,18 +163,6 @@ describe('desktop bridge protocol contract', () => {
     const mainWindow = readFileSync(resolve(
       process.cwd(),
       '../PiCompanion.Desktop/MainWindow.xaml.cs',
-    ), 'utf8')
-    const promptComposerXaml = readFileSync(resolve(
-      process.cwd(),
-      '../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml',
-    ), 'utf8')
-    const promptComposer = readFileSync(resolve(
-      process.cwd(),
-      '../PiCompanion.Desktop/PromptComposer/PromptComposerWindow.xaml.cs',
-    ), 'utf8')
-    const desktopLocalizer = readFileSync(resolve(
-      process.cwd(),
-      '../PiCompanion.Desktop/Localization/DesktopLocalizer.cs',
     ), 'utf8')
 
     expect(desktopContracts).toContain('"task-templates"')
@@ -190,33 +173,6 @@ describe('desktop bridge protocol contract', () => {
     expect(mainWindow).toContain('case "DeleteTaskTemplate":')
     expect(mainWindow).toContain('"TaskTemplatesUpdated"')
     expect(mainWindow).not.toContain('case "RunTaskTemplate":')
-    expect(promptComposerXaml).toContain('x:Name="TaskTemplatePopup"')
-    expect(promptComposerXaml).toContain('x:Name="TaskTemplateSearchBox"')
-    expect(promptComposerXaml).toContain('TextChanged="OnTaskTemplateSearchTextChanged"')
-    expect(promptComposerXaml).toContain('Text="未找到匹配的模板"')
-    expect(promptComposerXaml).toContain('<Setter Property="MaxHeight" Value="64" />')
-    expect(promptComposerXaml).toContain('Text="{Binding PromptPreview}"')
-    expect(promptComposerXaml).toContain('TextWrapping="NoWrap"')
-    expect(promptComposerXaml).toContain('PreviewMouseLeftButtonUp="OnTaskTemplateListPreviewMouseLeftButtonUp"')
-    expect(promptComposer).toContain('foreach (var template in _coordinator.TaskTemplates)')
-    expect(promptComposer).toContain('template.TargetKind == TaskTemplateTargetKind.GeneralChat')
-    expect(promptComposer).toContain('choice.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)')
-    expect(promptComposer).toContain('Keyboard.Focus(TaskTemplateSearchBox)')
-    expect(promptComposer).toContain('private void ApplyTaskTemplate(PromptTemplateChoice template)')
-    expect(promptComposer).toContain('PromptTextBox.Text = template.Prompt;')
-    expect(promptComposer).toContain('public string PromptPreview { get; } = string.Join(')
-    expect(promptComposer).toContain('Prompt.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)')
-    expect(promptComposerXaml).toContain('x:Name="WorkspaceTrustConfirmationOverlay"')
-    expect(promptComposerXaml).toContain('Content="不信任并开始"')
-    expect(promptComposerXaml).toContain('Content="信任并开始"')
-    expect(promptComposer).toContain('_piProjectTrust.GetStatus(draft.WorkingDirectory)')
-    expect(promptComposer).toContain('_piProjectTrust.SetDecision(draft.WorkingDirectory, trusted)')
-    expect(promptComposer).toContain('await StartDraftAsync(draft);')
-    expect(promptComposer).toContain('"off" => DesktopLocalizer.Text("关闭", "None")')
-    expect(promptComposer).toContain('"high" => DesktopLocalizer.Text("高", "High")')
-    expect(promptComposer).toContain('"max" => DesktopLocalizer.Text("最大", "Max")')
-    expect(desktopLocalizer).toContain('["任务模板 ▾"] = "Task templates ▾"')
-    expect(desktopLocalizer).toContain('["搜索任务模板"] = "Search task templates"')
   })
 
   it('drops stale task execution-default updates during task handoff', () => {

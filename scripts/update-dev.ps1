@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')]
-    [string]$Configuration = 'Debug',
-    [switch]$InstallExplorerIntegration
+    [string]$Configuration = 'Debug'
 )
 
 Set-StrictMode -Version Latest
@@ -50,15 +49,6 @@ try {
     & (Join-Path $PSScriptRoot 'build.ps1') -Configuration $Configuration
     if ($LASTEXITCODE -ne 0) {
         throw "Pi Companion $Configuration build failed with exit code $LASTEXITCODE."
-    }
-
-    if ($InstallExplorerIntegration) {
-        & (Join-Path $PSScriptRoot 'install-explorer-integration.ps1') `
-            -Configuration $Configuration `
-            -NoBuild
-        if ($LASTEXITCODE -ne 0) {
-            throw "Explorer integration installation failed with exit code $LASTEXITCODE."
-        }
     }
 
     $head = (& $git.Source rev-parse --short HEAD | Select-Object -First 1)
