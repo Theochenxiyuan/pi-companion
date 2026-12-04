@@ -1604,6 +1604,8 @@ function consumeBridgeMessage(message: BridgeEnvelope) {
     if (taskId && store.currentTask?.id !== taskId) postBridgeMessage('SelectTask', { taskId })
     return
   } else if (message.type === 'InitializeSnapshot') {
+    // The host answers RenameTask and MoveTaskToRecycleBin with a full snapshot.
+    settlePendingTaskMutation()
     templatesLoadError.value = null
     scheduledTasksLoadError.value = null
     const snapshot = message.payload as { settings?: SettingsSnapshot; historyHasMore?: boolean }

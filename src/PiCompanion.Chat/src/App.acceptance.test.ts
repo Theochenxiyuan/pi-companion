@@ -1267,6 +1267,58 @@ describe('Agent Chat stage 5 acceptance', () => {
     }))
   })
 
+  it('closes the recycle confirmation after the host refreshes the snapshot', async () => {
+    const postMessage = vi.fn()
+    let bridgeListener: ((event: WebViewMessageEvent) => void) | undefined
+    window.chrome = {
+      webview: {
+        postMessage,
+        addEventListener(_type, listener) { bridgeListener = listener },
+        removeEventListener() {},
+      },
+    }
+    const pinia = createPinia()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    mountedWrappers.push(wrapper)
+    const preview = createTaskHistoryPreview()
+    const completed = preview.history.find(task => task.status === 'Completed')!
+    const initialize = (recentTasks: typeof preview.history) => bridgeListener?.({
+      data: {
+        protocolVersion: bridgeProtocolVersion,
+        type: 'InitializeSnapshot',
+        payload: {
+          currentTask: null,
+          lastSequence: 0,
+          recentTasks,
+          historyTasks: recentTasks,
+          recycleBinTasks: [],
+          draft: null,
+          capabilities: ['incremental-task-delta'],
+        } satisfies InitializeSnapshot,
+      },
+    } as WebViewMessageEvent)
+    initialize([completed])
+    await nextTick()
+
+    await wrapper.get('.history-item').trigger('contextmenu')
+    const recycleItem = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+      .find(item => item.textContent?.includes('移入回收站'))!
+    recycleItem.click()
+    await nextTick()
+    const confirmButton = document.querySelector<HTMLButtonElement>('.task-dialog .danger-action')!
+    confirmButton.click()
+    await nextTick()
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'MoveTaskToRecycleBin',
+      payload: { taskId: completed.id },
+    }))
+    expect(document.querySelector('.task-dialog')).not.toBeNull()
+
+    initialize([])
+    await nextTick()
+    expect(document.querySelector('.task-dialog')).toBeNull()
+  })
+
   it('keeps settings open while previewing language and theme selections', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
