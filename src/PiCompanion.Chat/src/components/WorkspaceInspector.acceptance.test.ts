@@ -154,6 +154,7 @@ describe('WorkspaceInspector', () => {
   it('dims ignored entries, explains their source, and opts them into search explicitly', async () => {
     vi.useFakeTimers()
     const wrapper = mount(WorkspaceInspector, {
+      attachTo: document.body,
       props: {
         workingDirectory: 'D:\\work',
         directoryUpdate: null,

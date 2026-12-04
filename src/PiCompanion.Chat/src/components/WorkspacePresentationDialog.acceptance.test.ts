@@ -5,6 +5,7 @@ import WorkspacePresentationDialog from './WorkspacePresentationDialog.vue'
 describe('WorkspacePresentationDialog', () => {
   it('saves display-only workspace presentation and supports resetting the name', async () => {
     const wrapper = mount(WorkspacePresentationDialog, {
+      attachTo: document.body,
       props: {
         workspace: {
           id: 'workspace-1',

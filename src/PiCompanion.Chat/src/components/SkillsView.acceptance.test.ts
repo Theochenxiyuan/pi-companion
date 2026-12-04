@@ -27,6 +27,7 @@ describe('SkillsView management acceptance', () => {
     const snapshot = createSkillsPreview()
 
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,
@@ -179,6 +180,7 @@ describe('SkillsView management acceptance', () => {
     skill.variants.push(differentContent)
 
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,
@@ -217,6 +219,7 @@ describe('SkillsView management acceptance', () => {
     })
 
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,
@@ -247,6 +250,7 @@ describe('SkillsView management acceptance', () => {
 
   it('confirms and emits removal only for a Pi installation', async () => {
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot: createSkillsPreview(),
         loading: false,
@@ -323,6 +327,7 @@ describe('SkillsView management acceptance', () => {
     releaseNotes.diagnostics.push(diagnostic)
 
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,
@@ -414,6 +419,7 @@ describe('SkillsView management acceptance', () => {
 
   it('imports only from the full page and requires an explicit destination', async () => {
     wrapper = mount(SkillsView, {
+      attachTo: document.body,
       props: {
         snapshot: createSkillsPreview(),
         loading: false,

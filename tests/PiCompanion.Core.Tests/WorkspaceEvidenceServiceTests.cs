@@ -8,10 +8,12 @@ using PiCompanion.Application.Files;
 using PiCompanion.Application.Persistence;
 using PiCompanion.Core.Agents;
 using PiCompanion.Core.Evidence;
+using PiCompanion.Core.Tests.Fixtures;
 
 namespace PiCompanion.Core.Tests;
 
-public sealed class WorkspaceEvidenceServiceTests
+public sealed class WorkspaceEvidenceServiceTests(GitTestRepositoryFixture fixture)
+    : IClassFixture<GitTestRepositoryFixture>
 {
     [Fact]
     public void WorkspacePathPolicy_RejectsWindowsDevicePathsWithoutThrowing()
@@ -565,18 +567,8 @@ public sealed class WorkspaceEvidenceServiceTests
         var root = CreateTemporaryDirectory();
         try
         {
-            var workspace = Directory.CreateDirectory(Path.Combine(root, "workspace")).FullName;
-            if (!RunGit(workspace, "init") ||
-                !RunGit(workspace, "config", "user.email", "tests@example.invalid") ||
-                !RunGit(workspace, "config", "user.name", "Pi Companion Tests"))
-            {
-                return;
-            }
-
+            var workspace = fixture.CreateWorkingCopy(Path.Combine(root, "workspace"));
             var target = Path.Combine(workspace, "tracked.txt");
-            File.WriteAllText(target, "before\n", new UTF8Encoding(false));
-            Assert.True(RunGit(workspace, "add", "tracked.txt"));
-            Assert.True(RunGit(workspace, "commit", "-m", "baseline"));
             var store = new SqliteRunEventStore(Path.Combine(root, "state.db"));
             using var service = new WorkspaceEvidenceService(store, Path.Combine(root, "backups"), Path.Combine(root, "trash"));
             var taskId = Guid.NewGuid();
@@ -618,19 +610,11 @@ public sealed class WorkspaceEvidenceServiceTests
         var root = CreateTemporaryDirectory();
         try
         {
-            var workspace = Directory.CreateDirectory(Path.Combine(root, "workspace")).FullName;
-            if (!RunGit(workspace, "init") ||
-                !RunGit(workspace, "config", "user.email", "tests@example.invalid") ||
-                !RunGit(workspace, "config", "user.name", "Pi Companion Tests"))
-            {
-                return;
-            }
-
+            var workspace = fixture.CreateWorkingCopy(Path.Combine(root, "workspace"));
             File.WriteAllText(Path.Combine(workspace, ".gitignore"), "generated/\n", new UTF8Encoding(false));
             var tracked = Path.Combine(workspace, "tracked.txt");
-            File.WriteAllText(tracked, "before\n", new UTF8Encoding(false));
-            Assert.True(RunGit(workspace, "add", ".gitignore", "tracked.txt"));
-            Assert.True(RunGit(workspace, "commit", "-m", "baseline"));
+            Assert.True(RunGit(workspace, "add", ".gitignore"));
+            Assert.True(RunGit(workspace, "commit", "-m", "add gitignore"));
             var store = new SqliteRunEventStore(Path.Combine(root, "state.db"));
             using var service = new WorkspaceEvidenceService(
                 store,

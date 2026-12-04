@@ -70,14 +70,14 @@ const recycleBinTasks: TaskHistoryEntry[] = [{
 
 describe('stage 7 settings modal', () => {
   it('does not expose a skill source setting', () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     expect(wrapper.findAll('.settings-nav button').some(button => button.text() === '技能')).toBe(false)
     expect(wrapper.text()).not.toContain('技能读取来源')
   })
 
   it('previews and saves the English interface language', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     await wrapper.get('button[aria-label="语言"]').trigger('click')
     await wrapper.findAll('[role="option"]').find(option => option.text() === 'English')!.trigger('click')
@@ -92,7 +92,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('adjusts and resets the persisted Agent Chat scale', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     expect(wrapper.get('.scale-value').text()).toBe('100%')
     await wrapper.get('button[aria-label="放大界面"]').trigger('click')
@@ -104,7 +104,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('persists the conversation display preference from General settings', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     expect(wrapper.get('button[aria-label="对话详情级别"]').text()).toBe('标准')
     await wrapper.get('button[aria-label="对话详情级别"]').trigger('click')
@@ -116,7 +116,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('configures workspace defaults and local Git auto-refresh', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     await wrapper.findAll('.settings-nav button').find(button => button.text() === '工作区')!.trigger('click')
     expect(wrapper.get('.settings-heading h1').text()).toBe('工作区')
@@ -136,7 +136,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('uses a modal with left tabs and saves application settings', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot, recycleBinTasks } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot, recycleBinTasks } })
 
     expect(wrapper.get('[role="dialog"]').attributes('aria-modal')).toBe('true')
     expect(wrapper.findAll('.settings-group-title').map(title => title.text())).toEqual(['应用', '工作流', '数据', 'PI'])
@@ -183,7 +183,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('uses one generation model for independently enabled AI titles and summaries', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
     const tasksTab = wrapper.findAll('.settings-nav button').find(button => button.text() === '任务')
     await tasksTab!.trigger('click')
 
@@ -218,7 +218,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('configures notifications, completion behavior, retention, and Pi strategies', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     await wrapper.findAll('.settings-nav button').find(button => button.text() === '通知')!.trigger('click')
     expect(wrapper.get('.settings-scroll').text()).toContain('任务需要你授权或回答问题时提醒你')
@@ -271,7 +271,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('shows models and providers returned by Pi and routes API keys back to Pi', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
 
     const agentTab = wrapper.findAll('.settings-nav button').find(button => button.text() === 'Agent')
     await agentTab!.trigger('click')
@@ -341,7 +341,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('creates a custom provider in the right detail pane and selects it after Pi saves it', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
     const providerTab = wrapper.findAll('.settings-nav button').find(button => button.text() === 'Provider')
     await providerTab!.trigger('click')
 
@@ -510,7 +510,7 @@ describe('stage 7 settings modal', () => {
       thinkingLevels: ['off', 'low', 'medium', 'high'],
     })
 
-    const wrapper = mount(SettingsModal, { props: { snapshot: customSnapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot: customSnapshot } })
     const providerTab = wrapper.findAll('.settings-nav button').find(button => button.text() === 'Provider')
     await providerTab!.trigger('click')
 
@@ -537,7 +537,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('hides credential entry for configured providers and restores it after logout', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot } })
     const providerTab = wrapper.findAll('.settings-nav button').find(button => button.text() === 'Provider')
     await providerTab!.trigger('click')
 
@@ -590,7 +590,7 @@ describe('stage 7 settings modal', () => {
     const configuredSnapshot = JSON.parse(JSON.stringify(snapshot)) as SettingsSnapshot
     configuredSnapshot.pi.providers[1]!.configured = true
     configuredSnapshot.pi.providers[1]!.authType = 'api_key'
-    const wrapper = mount(SettingsModal, { props: { snapshot: configuredSnapshot } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot: configuredSnapshot } })
     const providerTab = wrapper.findAll('.settings-nav button').find(button => button.text() === 'Provider')
     await providerTab!.trigger('click')
     const anthropic = wrapper.findAll('.provider-items > button').find(button => button.text().includes('Anthropic'))
@@ -618,7 +618,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('uses accessible confirmation dialogs for maintenance actions', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot, recycleBinTasks } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot, recycleBinTasks } })
 
     const dataTab = wrapper.findAll('.settings-nav button').find(button => button.text() === '存储与诊断')
     await dataTab!.trigger('click')
@@ -679,7 +679,7 @@ describe('stage 7 settings modal', () => {
   })
 
   it('centers the empty recycle bin in the available content area', async () => {
-    const wrapper = mount(SettingsModal, { props: { snapshot, recycleBinTasks: [] } })
+    const wrapper = mount(SettingsModal, { attachTo: document.body, props: { snapshot, recycleBinTasks: [] } })
 
     const recycleTab = wrapper.findAll('.settings-nav button').find(button => button.text() === '回收站')
     await recycleTab!.trigger('click')

@@ -144,6 +144,7 @@ describe('WorkspaceSidebar', () => {
       updatedAt: '2026-07-24T11:00:00.000Z',
     }
     const wrapper = mount(WorkspaceSidebar, {
+      attachTo: document.body,
       props: {
         recentTasks: [workspaceTask],
         historyTasks: [workspaceTask, olderHistoryTask],

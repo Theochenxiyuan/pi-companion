@@ -34,6 +34,7 @@ const userTemplate: TaskTemplate = {
 describe('TaskTemplatePicker', () => {
   it('stays a lightweight apply surface and links to full management', async () => {
     const wrapper = mount(TaskTemplatePicker, {
+      attachTo: document.body,
       props: { templates: [systemTemplate, userTemplate], workspaces: [] },
     })
 

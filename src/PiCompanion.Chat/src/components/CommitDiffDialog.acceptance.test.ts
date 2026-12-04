@@ -45,7 +45,7 @@ const commitDiff: WorkspaceGitCommitDiff = {
 
 describe('CommitDiffDialog', () => {
   it('lists commit files and shows only the selected file diff', async () => {
-    const wrapper = mount(CommitDiffDialog, { props: { diff: commitDiff } })
+    const wrapper = mount(CommitDiffDialog, { attachTo: document.body, props: { diff: commitDiff } })
 
     expect(wrapper.get('.commit-diff-dialog').text()).toContain(commitDiff.subject)
     expect(wrapper.findAll('.commit-diff-sidebar nav > button')).toHaveLength(3)

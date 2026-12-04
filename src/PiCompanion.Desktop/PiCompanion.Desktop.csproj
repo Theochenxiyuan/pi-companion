@@ -9,6 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>PiCompanion.Desktop</AssemblyName>
     <RootNamespace>PiCompanion.Desktop</RootNamespace>
+    <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>
     <PiCompanionFormalRelease Condition="'$(PiCompanionFormalRelease)' == ''">false</PiCompanionFormalRelease>
   </PropertyGroup>
   <ItemGroup>

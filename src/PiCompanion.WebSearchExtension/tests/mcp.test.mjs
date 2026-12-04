@@ -13,6 +13,11 @@ const helper = resolve('../PiCompanion.Extension/pi-mcp.mjs')
 const extension = resolve('../PiCompanion.Extension/pi-companion.mjs')
 const fixture = resolve('tests/fixtures/mcp-server.mjs')
 
+function removeTempDir(targetPath) {
+  // Retry transient Windows EBUSY/EPERM locks right after terminating child RPC/MCP processes.
+  return rm(targetPath, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+}
+
 async function manage(agentDir, cwd, values, success = true) {
   const child = spawn(process.execPath, [helper], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
   let output = ''
@@ -57,7 +62,7 @@ test('MCP management preserves scope, rejects stale writes and validates an enti
     assert.equal(snapshot.servers.filter(server => server.scope === 'global').length, 1)
     assert.equal(snapshot.servers[0].scope, 'global')
     assert.equal(snapshot.servers.find(server => server.scope === 'project').inherited, true)
-  } finally { await rm(root, { recursive: true, force: true }) }
+  } finally { await removeTempDir(root) }
 })
 
 test('workspace overrides keep personal connection settings and reject conflicting namespaces', { timeout: 60_000 }, async () => {
@@ -93,7 +98,7 @@ test('workspace overrides keep personal connection settings and reject conflicti
     assert.equal(snapshot.servers.find(server => server.scope === 'project').inherited, true)
     assert.equal(snapshot.servers.find(server => server.scope === 'project').state, 'connected')
     assert.equal(snapshot.servers.find(server => server.scope === 'project').config.exposure, 'deferred')
-  } finally { await rm(root, { recursive: true, force: true }) }
+  } finally { await removeTempDir(root) }
 })
 
 test('inherited MCP servers reuse provider credentials without copying them into the project', { timeout: 60_000 }, async () => {
@@ -131,7 +136,7 @@ test('inherited MCP servers reuse provider credentials without copying them into
     assert.ok(headers.every(value => value === 'Bearer owner-token'))
   } finally {
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve))
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   }
 })
 
@@ -223,7 +228,7 @@ test('remote MCP sign-in accepts a pasted callback and isolates accounts sharing
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) { const closed = once(child, 'close'); child.kill(); await closed }
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve))
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   }
 })
 
@@ -350,6 +355,6 @@ for (const scenario of ['codemode', 'deferred', 'cancel']) test(`MCP ${scenario}
   } finally {
     if (child) { const closed = once(child, 'close'); child.kill(); await closed }
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve))
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   }
 })

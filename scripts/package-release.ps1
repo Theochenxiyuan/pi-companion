@@ -131,6 +131,52 @@ if (!(Test-Path -LiteralPath $bundledCli -PathType Leaf)) {
     throw "Bundled Pi runtime entry was not created at $bundledCli."
 }
 
+$piRuntimeNodeModules = Join-Path $piRuntimeDir 'node_modules'
+$protectedExtensions = @('.js', '.mjs', '.cjs', '.json', '.wasm', '.node')
+$prunedCount = 0
+$prunedBytes = [long]0
+Get-ChildItem -LiteralPath $piRuntimeNodeModules -Recurse -File | ForEach-Object {
+    $file = $_
+    $name = $file.Name
+    $shouldDelete = $false
+
+    if ($name -match '\.(d\.(ts|mts|cts)|map)$') {
+        $shouldDelete = $true
+    }
+    elseif (($file.Extension -notin $protectedExtensions) -and ($name -match '^(README|CHANGELOG|HISTORY)([._-].*)?$')) {
+        $shouldDelete = $true
+    }
+    elseif ($name -match '^(.+)\.(ts|mts|cts)$') {
+        $base = $Matches[1]
+        $compiledExt = switch ($Matches[2].ToLowerInvariant()) {
+            'ts' { '.js' }
+            'mts' { '.mjs' }
+            'cts' { '.cjs' }
+        }
+        $compiledSibling = Join-Path $file.DirectoryName ($base + $compiledExt)
+        if (Test-Path -LiteralPath $compiledSibling -PathType Leaf) {
+            $shouldDelete = $true
+        }
+    }
+
+    if ($shouldDelete) {
+        $prunedBytes += $file.Length
+        Remove-Item -LiteralPath $file.FullName -Force
+        $prunedCount++
+    }
+}
+Write-Host ("Pruned {0} non-runtime files ({1:N2} MB) from PiRuntime/node_modules." -f $prunedCount, ($prunedBytes / 1MB)) -ForegroundColor DarkGray
+
+$bundledNode = Join-Path $piRuntimeDir 'node.exe'
+$cliVersionOutput = (& $bundledNode $bundledCli --version 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cliVersionOutput)) {
+    throw "Bundled Pi runtime verification failed ('node cli.js --version' exited with $LASTEXITCODE)."
+}
+& $bundledNode -e "import { findPackageJSON } from 'node:module'; import { pathToFileURL } from 'node:url'; const u = pathToFileURL(process.argv[1]); if (!findPackageJSON('@earendil-works/pi-ai', u) || !findPackageJSON('@earendil-works/pi-mcp', u)) process.exit(1);" $bundledCli
+if ($LASTEXITCODE -ne 0) {
+    throw "Bundled Pi runtime package resolution check failed ('@earendil-works/pi-ai' / '@earendil-works/pi-mcp')."
+}
+
 Add-Type -AssemblyName System.Drawing
 function New-PiCompanionLogo {
     param(

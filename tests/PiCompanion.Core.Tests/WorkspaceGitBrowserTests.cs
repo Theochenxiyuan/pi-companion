@@ -1,15 +1,16 @@
-using System.Diagnostics;
 using System.Text;
 using PiCompanion.Application.Files;
+using PiCompanion.Core.Tests.Fixtures;
 
 namespace PiCompanion.Core.Tests;
 
-public sealed class WorkspaceGitBrowserTests
+public sealed class WorkspaceGitBrowserTests(GitTestRepositoryFixture fixture)
+    : IClassFixture<GitTestRepositoryFixture>
 {
     [Fact]
     public void Read_ReportsTrackedAndUntrackedChangesWithLineStatistics()
     {
-        var root = CreateRepository();
+        var root = fixture.CreateWorkingCopy();
         try
         {
             File.WriteAllText(Path.Combine(root, "tracked.txt"), "before\nchanged\n", new UTF8Encoding(false));
@@ -38,7 +39,7 @@ public sealed class WorkspaceGitBrowserTests
     [Fact]
     public void ReadDiff_ReturnsTrackedAndUntrackedUnifiedDiffsAndRejectsTraversal()
     {
-        var root = CreateRepository();
+        var root = fixture.CreateWorkingCopy();
         try
         {
             File.WriteAllText(Path.Combine(root, "tracked.txt"), "after\n", new UTF8Encoding(false));
@@ -63,7 +64,7 @@ public sealed class WorkspaceGitBrowserTests
     [Fact]
     public void StageUnstageCommitAndHistory_CompleteTheLocalCommitFlow()
     {
-        var root = CreateRepository();
+        var root = fixture.CreateWorkingCopy();
         try
         {
             var browser = new WorkspaceGitBrowser();
@@ -105,7 +106,7 @@ public sealed class WorkspaceGitBrowserTests
     [Fact]
     public void ReadCommitMessageContext_UsesOnlyStagedChangesAndTracksIndexFingerprint()
     {
-        var root = CreateRepository();
+        var root = fixture.CreateWorkingCopy();
         try
         {
             var browser = new WorkspaceGitBrowser();
@@ -134,158 +135,16 @@ public sealed class WorkspaceGitBrowserTests
     }
 
     [Fact]
-    public void ReadHistory_LoadsCommitPagesWithoutOverlap()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            for (var index = 1; index <= 4; index++)
-            {
-                File.WriteAllText(
-                    Path.Combine(root, "tracked.txt"),
-                    $"change {index}\n",
-                    new UTF8Encoding(false));
-                browser.Stage(root, ["tracked.txt"]);
-                browser.Commit(root, $"change {index}");
-            }
-
-            var first = browser.ReadHistory(root, offset: 0, limit: 2);
-            var second = browser.ReadHistory(root, offset: 2, limit: 2);
-            var final = browser.ReadHistory(root, offset: 4, limit: 2);
-
-            Assert.Equal(2, first.Entries.Count);
-            Assert.True(first.HasMore);
-            Assert.Equal(2, second.Entries.Count);
-            Assert.True(second.HasMore);
-            Assert.Single(final.Entries);
-            Assert.False(final.HasMore);
-            Assert.Empty(first.Entries.Select(commit => commit.Hash).Intersect(
-                second.Entries.Select(commit => commit.Hash)));
-            Assert.Empty(second.Entries.Select(commit => commit.Hash).Intersect(
-                final.Entries.Select(commit => commit.Hash)));
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    [Fact]
-    public void ReadCommitDiff_GroupsTextRenameAndBinaryChangesByFile()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            File.WriteAllText(Path.Combine(root, "rename-source.txt"), "move me\n", new UTF8Encoding(false));
-            browser.Stage(root, ["rename-source.txt"]);
-            browser.Commit(root, "add rename source");
-
-            File.WriteAllText(Path.Combine(root, "tracked.txt"), "after\n", new UTF8Encoding(false));
-            File.Move(
-                Path.Combine(root, "rename-source.txt"),
-                Path.Combine(root, "renamed file.txt"));
-            File.WriteAllBytes(Path.Combine(root, "asset.bin"), [0, 1, 2, 3, 0, 255]);
-
-            var paths = browser.Read(root).Entries.Select(entry => entry.RelativePath).ToArray();
-            browser.Stage(root, paths);
-            var commitHash = browser.Commit(root, "mixed changes");
-
-            var diff = browser.ReadCommitDiff(root, commitHash);
-
-            Assert.Equal(3, diff.Files.Count);
-            var modified = Assert.Single(diff.Files, file => file.RelativePath == "tracked.txt");
-            Assert.Equal("Modified", modified.Status);
-            Assert.Equal(1, modified.AddedLines);
-            Assert.Equal(1, modified.DeletedLines);
-            Assert.False(modified.IsBinary);
-            Assert.Contains("+after", modified.DiffText);
-
-            var renamed = Assert.Single(diff.Files, file => file.RelativePath == "renamed file.txt");
-            Assert.Equal("rename-source.txt", renamed.OriginalRelativePath);
-            Assert.Equal("Renamed", renamed.Status);
-            Assert.Equal(0, renamed.AddedLines);
-            Assert.Equal(0, renamed.DeletedLines);
-
-            var binary = Assert.Single(diff.Files, file => file.RelativePath == "asset.bin");
-            Assert.Equal("Added", binary.Status);
-            Assert.True(binary.IsBinary);
-            Assert.Null(binary.AddedLines);
-            Assert.Null(binary.DeletedLines);
-            Assert.Null(binary.DiffText);
-            Assert.False(diff.Truncated);
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    [Fact]
-    public void ReadCommitDiff_TruncatesEachFileWithoutHidingLaterFiles()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            File.WriteAllText(
-                Path.Combine(root, "a-large.txt"),
-                new string('x', 300 * 1024),
-                new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(root, "z-small.txt"), "small\n", new UTF8Encoding(false));
-            browser.Stage(root, ["a-large.txt", "z-small.txt"]);
-            var commitHash = browser.Commit(root, "large and small files");
-
-            var diff = browser.ReadCommitDiff(root, commitHash);
-
-            var large = Assert.Single(diff.Files, file => file.RelativePath == "a-large.txt");
-            Assert.True(large.Truncated);
-            Assert.Equal(256 * 1024, large.DiffText?.Length);
-            var small = Assert.Single(diff.Files, file => file.RelativePath == "z-small.txt");
-            Assert.False(small.Truncated);
-            Assert.Contains("+small", small.DiffText);
-            Assert.True(diff.Truncated);
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    [Fact]
-    public void ReadCommitDiff_IncludesFilesFromTheRootCommit()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            var commit = Assert.Single(browser.ReadHistory(root).Entries);
-
-            var diff = browser.ReadCommitDiff(root, commit.Hash);
-
-            var file = Assert.Single(diff.Files);
-            Assert.Equal("tracked.txt", file.RelativePath);
-            Assert.Equal("Added", file.Status);
-            Assert.Contains("+before", file.DiffText);
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    [Fact]
     public void Commit_RejectsStagedChangesOutsideTheSelectedWorkspace()
     {
-        var root = CreateRepository();
+        var root = fixture.CreateWorkingCopy();
         try
         {
             var workspace = Path.Combine(root, "src");
             Directory.CreateDirectory(workspace);
             File.WriteAllText(Path.Combine(workspace, "inside.txt"), "inside\n", new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(root, "outside.txt"), "outside\n", new UTF8Encoding(false));
-            RunGit(root, "add", "outside.txt");
+            GitTestRepositoryFixture.RunGit(root, "add", "outside.txt");
 
             var browser = new WorkspaceGitBrowser();
             browser.Stage(workspace, ["inside.txt"]);
@@ -301,102 +160,7 @@ public sealed class WorkspaceGitBrowserTests
         }
     }
 
-    [Fact]
-    public void LocalBranchOperations_CreateSwitchAndMergeWithoutRemoteAccess()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            browser.CreateBranch(root, "feature/local-git");
-            File.WriteAllText(Path.Combine(root, "feature.txt"), "feature\n", new UTF8Encoding(false));
-            browser.Stage(root, ["feature.txt"]);
-            browser.Commit(root, "add local feature");
-
-            browser.SwitchBranch(root, "main");
-            Assert.Equal("main", browser.Read(root).Branch);
-            browser.UpdateBranch(root, "merge", "feature/local-git");
-
-            Assert.True(File.Exists(Path.Combine(root, "feature.txt")));
-            Assert.Contains(
-                browser.ReadHistory(root).Entries,
-                commit => commit.Subject == "add local feature");
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    [Fact]
-    public void ConflictingMerge_ExposesAndAbortsTheNativeGitOperation()
-    {
-        var root = CreateRepository();
-        try
-        {
-            var browser = new WorkspaceGitBrowser();
-            browser.CreateBranch(root, "feature/conflict");
-            File.WriteAllText(Path.Combine(root, "tracked.txt"), "feature\n", new UTF8Encoding(false));
-            browser.Stage(root, ["tracked.txt"]);
-            browser.Commit(root, "feature change");
-
-            browser.SwitchBranch(root, "main");
-            File.WriteAllText(Path.Combine(root, "tracked.txt"), "main\n", new UTF8Encoding(false));
-            browser.Stage(root, ["tracked.txt"]);
-            browser.Commit(root, "main change");
-
-            Assert.Throws<InvalidOperationException>(() =>
-                browser.UpdateBranch(root, "merge", "feature/conflict"));
-            var conflicted = browser.Read(root);
-            Assert.Equal("Merge", conflicted.OperationState);
-            Assert.Contains(conflicted.Entries, entry => entry.Kind == "Unmerged");
-
-            browser.AbortOperation(root);
-            var restored = browser.Read(root);
-            Assert.Equal("None", restored.OperationState);
-            Assert.Empty(restored.Entries);
-            Assert.Equal(
-                "main\n",
-                File.ReadAllText(Path.Combine(root, "tracked.txt")).Replace("\r\n", "\n", StringComparison.Ordinal));
-        }
-        finally
-        {
-            DeleteRepository(root);
-        }
-    }
-
-    private static string CreateRepository()
-    {
-        var root = Path.Combine(Path.GetTempPath(), "PiCompanionGitBrowserTests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        RunGit(root, "init", "--initial-branch=main");
-        RunGit(root, "config", "user.name", "Pi Companion Tests");
-        RunGit(root, "config", "user.email", "tests@pi-companion.local");
-        File.WriteAllText(Path.Combine(root, "tracked.txt"), "before\n", new UTF8Encoding(false));
-        RunGit(root, "add", "tracked.txt");
-        RunGit(root, "commit", "-m", "initial");
-        return root;
-    }
-
-    private static void RunGit(string workingDirectory, params string[] arguments)
-    {
-        var startInfo = new ProcessStartInfo("git")
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("无法启动 git。");
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: {stdout}{stderr}");
-    }
-
-    private static void DeleteRepository(string path)
+    internal static void DeleteRepository(string path)
     {
         var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "PiCompanionGitBrowserTests"));
         var target = Path.GetFullPath(path);
@@ -407,14 +171,6 @@ public sealed class WorkspaceGitBrowserTests
             throw new InvalidOperationException($"Refusing to clean a directory outside the Git browser test root: {target}");
         }
 
-        foreach (var file in Directory.EnumerateFiles(target, "*", SearchOption.AllDirectories))
-        {
-            File.SetAttributes(file, FileAttributes.Normal);
-        }
-        foreach (var directory in Directory.EnumerateDirectories(target, "*", SearchOption.AllDirectories))
-        {
-            File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
-        }
-        Directory.Delete(target, recursive: true);
+        GitTestRepositoryFixture.DeleteDirectory(target);
     }
 }

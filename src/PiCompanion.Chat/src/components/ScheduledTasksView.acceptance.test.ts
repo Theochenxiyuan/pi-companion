@@ -91,6 +91,7 @@ describe('ScheduledTasksView', () => {
 
   it('keeps task actions reachable while a scheduled task request is pending', async () => {
     const wrapper = mount(ScheduledTasksView, {
+      attachTo: document.body,
       props: {
         ...baseProps,
         scheduledTasks: [scheduledTask],
@@ -113,6 +114,7 @@ describe('ScheduledTasksView', () => {
 
   it('opens a task from the row menu', async () => {
     const wrapper = mount(ScheduledTasksView, {
+      attachTo: document.body,
       props: { ...baseProps, scheduledTasks: [scheduledTask] },
     })
 

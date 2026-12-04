@@ -5,6 +5,7 @@ import LocalMessageEditorDialog from './LocalMessageEditorDialog.vue'
 describe('LocalMessageEditorDialog', () => {
   it('edits text and attachments without exposing execution settings', async () => {
     const wrapper = mount(LocalMessageEditorDialog, {
+      attachTo: document.body,
       props: {
         item: {
           id: 'message-1',
@@ -33,6 +34,7 @@ describe('LocalMessageEditorDialog', () => {
 
   it('requests more attachments and merges the returned selection into the draft', async () => {
     const wrapper = mount(LocalMessageEditorDialog, {
+      attachTo: document.body,
       props: {
         item: {
           id: 'message-1',

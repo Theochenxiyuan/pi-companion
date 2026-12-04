@@ -1,4 +1,7 @@
-import { config } from '@vue/test-utils'
+import { config, enableAutoUnmount } from '@vue/test-utils'
+import { afterEach } from 'vitest'
+
+enableAutoUnmount(afterEach)
 
 class ResizeObserverMock implements ResizeObserver {
   disconnect() {}

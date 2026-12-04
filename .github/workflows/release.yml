@@ -28,12 +28,17 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          package-manager-cache: false
+          cache: 'npm'
+          cache-dependency-path: |
+            src/PiCompanion.Chat/package-lock.json
+            src/PiCompanion.WebSearchExtension/package-lock.json
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
       - name: Build, test, and package release
         shell: pwsh

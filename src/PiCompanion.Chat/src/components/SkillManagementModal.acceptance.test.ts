@@ -19,6 +19,7 @@ const workspace = {
 describe('skill management modal', () => {
   it('keeps global and Agent skills read-only and removes a project Pi skill', async () => {
     const wrapper = mount(SkillManagementModal, {
+      attachTo: document.body,
       props: {
         snapshot: createSkillsPreview(),
         loading: false,
@@ -54,6 +55,7 @@ describe('skill management modal', () => {
 
   it('lists only global installations in Direct Chat and never exposes removal', () => {
     const wrapper = mount(SkillManagementModal, {
+      attachTo: document.body,
       props: {
         snapshot: createSkillsPreview(),
         loading: false,
@@ -78,6 +80,7 @@ describe('skill management modal', () => {
     snapshot.workspaceTrust[0]!.status = 'undecided'
 
     const wrapper = mount(SkillManagementModal, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,
@@ -116,6 +119,7 @@ describe('skill management modal', () => {
     releaseNotes.variants[0]!.installations.push(globalInstallation)
 
     const wrapper = mount(SkillManagementModal, {
+      attachTo: document.body,
       props: {
         snapshot,
         loading: false,

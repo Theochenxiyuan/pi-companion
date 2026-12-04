@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue()],
   resolve: {
     alias: {
@@ -12,10 +12,10 @@ export default defineConfig({
   build: {
     outDir: '../PiCompanion.Desktop/ChatAssets',
     emptyOutDir: true,
-    sourcemap: true,
+    sourcemap: mode !== 'production' || process.env.PI_COMPANION_SOURCEMAP === 'true',
   },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
-})
+}))

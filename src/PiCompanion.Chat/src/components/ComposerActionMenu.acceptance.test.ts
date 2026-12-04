@@ -31,6 +31,7 @@ describe('composer action menu acceptance', () => {
 
   it('keeps skill invocation available while attachments are disabled', async () => {
     const wrapper = mount(ComposerActionMenu, {
+      attachTo: document.body,
       props: { attachmentsDisabled: true, skillsDisabled: false },
     })
     await wrapper.get('.composer-add-button').trigger('click')
@@ -42,6 +43,7 @@ describe('composer action menu acceptance', () => {
 
   it('keeps templates available before a conversation mode is selected', async () => {
     const wrapper = mount(ComposerActionMenu, {
+      attachTo: document.body,
       props: { attachmentsDisabled: true, skillsDisabled: true },
     })
     expect(wrapper.get('.composer-add-button').attributes('disabled')).toBeUndefined()

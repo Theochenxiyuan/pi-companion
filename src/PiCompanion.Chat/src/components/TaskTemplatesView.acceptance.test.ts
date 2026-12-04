@@ -38,6 +38,7 @@ async function openMenu(card: { get: (selector: string) => { trigger: (event: st
 describe('TaskTemplatesView', () => {
   it('owns template discovery and all management actions', async () => {
     const wrapper = mount(TaskTemplatesView, {
+      attachTo: document.body,
       props: {
         templates: [systemTemplate, userTemplate],
         workspaces: [],

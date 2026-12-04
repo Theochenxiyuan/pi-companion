@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$NoBuild,
+    [switch]$FullBuild,
     [string]$PiRuntimePath,
     [string]$NodeRuntimePath
 )
@@ -12,7 +13,13 @@ $dotnetCommand = if (Test-Path -LiteralPath $localDotnet) { $localDotnet } else 
 $desktopAssembly = Join-Path $repositoryRoot 'src\PiCompanion.Desktop\bin\Debug\net10.0-windows10.0.22000.0\PiCompanion.Desktop.dll'
 
 if (!$NoBuild) {
-    & (Join-Path $PSScriptRoot 'build.ps1') -Configuration Debug
+    $buildScript = Join-Path $PSScriptRoot 'build.ps1'
+    if ($FullBuild) {
+        & $buildScript -Configuration Debug
+    }
+    else {
+        & $buildScript -Configuration Debug -SkipTests
+    }
 }
 
 if (!(Test-Path -LiteralPath $desktopAssembly)) {

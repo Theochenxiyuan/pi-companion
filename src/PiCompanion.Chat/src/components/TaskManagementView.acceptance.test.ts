@@ -42,6 +42,7 @@ describe('TaskManagementView workspaces', () => {
 
   it('renders an independent workspace with no tasks and starts its first task', async () => {
     const wrapper = mount(TaskManagementView, {
+      attachTo: document.body,
       props: {
         tasks: [],
         workspaces: [emptyWorkspace],
