@@ -34,7 +34,7 @@ const { SettingsManager } = await import(pathToFileURL(join(distDirectory, 'core
 const { AuthStorage } = await import(pathToFileURL(join(distDirectory, 'core', 'auth-storage.js')).href)
 const { ModelConfig } = await import(pathToFileURL(join(distDirectory, 'core', 'model-config.js')).href)
 const { FileSettingsStorage } = await import(pathToFileURL(join(distDirectory, 'core', 'settings-manager.js')).href)
-const { findInitialModel, resolveModelScope } = await import(pathToFileURL(join(distDirectory, 'core', 'model-resolver.js')).href)
+const { findInitialModel, resolveModelScopeWithDiagnostics } = await import(pathToFileURL(join(distDirectory, 'core', 'model-resolver.js')).href)
 const agentDir = optionalString(input.agentDir) ?? getAgentDir()
 const authPath = join(agentDir, 'auth.json')
 const modelsPath = join(agentDir, 'models.json')
@@ -149,7 +149,8 @@ async function createSnapshot(refreshModels = false) {
   // Companion no longer writes this scope; it is returned only for one-time migration.
   const enabledPatterns = globalSettings.getEnabledModels()
   const enabledModels = enabledPatterns?.length
-    ? (await resolveModelScope(enabledPatterns, runtime)).map(item => `${item.model.provider}/${item.model.id}`)
+    ? (await resolveModelScopeWithDiagnostics(enabledPatterns, runtime)).scopedModels
+      .map(item => `${item.model.provider}/${item.model.id}`)
     : null
   const initialModel = await findInitialModel({
     scopedModels: [],
