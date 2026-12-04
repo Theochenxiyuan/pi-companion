@@ -562,6 +562,7 @@ function handleCustomizationTabKeydown(event: KeyboardEvent, index: number) {
           <UiButton
             class="mcp-import-button"
             variant="secondary"
+            size="md"
             type="button"
             :disabled="!mcpCanChange"
             @click="mcpSettings?.startImport()"
@@ -569,6 +570,7 @@ function handleCustomizationTabKeydown(event: KeyboardEvent, index: number) {
           <UiButton
             class="mcp-add-button"
             variant="primary"
+            size="md"
             type="button"
             :disabled="!mcpCanChange"
             @click="mcpSettings?.beginEdit()"
@@ -1121,6 +1123,7 @@ function handleCustomizationTabKeydown(event: KeyboardEvent, index: number) {
 .skill-trust-button:disabled { cursor: default; opacity: .6; }
 .skills-topbar-actions .skills-import { border-color: var(--color-border-strong); color: var(--color-text-strong); }
 .skills-topbar-actions .skills-import:disabled { cursor: wait; opacity: .55; }
+.skills-topbar-actions .mcp-import-button, .skills-topbar-actions .mcp-add-button { font-size: var(--font-size-body-sm); white-space: nowrap; }
 .skills-action-result { display: grid; width: min(100%, var(--management-content-width)); gap: var(--space-1); margin: 0 auto var(--space-4); padding: var(--space-3) var(--space-3); border: 1px solid var(--color-success-border); border-radius: var(--radius-md); background: var(--color-success-surface); color: var(--color-success-text); font-size: var(--font-size-caption); }
 .skills-action-result.failed { border-color: var(--color-danger-border); background: var(--color-danger-surface); color: var(--color-danger-text); }
 :global(.skill-detail-backdrop) { position: fixed; z-index: var(--z-index-dialog); inset: 0; display: grid; place-items: center; padding: var(--space-5); background: var(--color-overlay-strong); backdrop-filter: blur(2px); }

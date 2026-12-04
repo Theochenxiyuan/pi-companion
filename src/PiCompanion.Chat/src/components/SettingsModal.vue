@@ -1719,11 +1719,14 @@ function authLabel(provider: PiProviderInfo) {
 .provider-list { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding-right: var(--space-3); border-right: 1px solid var(--color-border-muted); }
 .provider-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: var(--space-2); margin-bottom: var(--space-3); }
 .provider-search { box-sizing: border-box; min-width: 0; min-height: 38px; padding: var(--space-2) var(--space-3); }
+/* .provider-layout clips overflow, so an offset outline would be cut off on the top and left edges. */
+.provider-search:focus-within { outline-offset: calc(-1 * var(--focus-ring-width)); }
 .provider-add { display: grid; width: 38px; height: 38px; padding: 0; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-tertiary); cursor: pointer; }
 .provider-add:hover { color: var(--color-text-primary); }
 .provider-add:focus-visible { outline: 2px solid var(--color-border-emphasis); outline-offset: -2px; }
 .provider-add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
-.provider-items { display: grid; min-height: 0; padding-right: var(--space-1); gap: var(--space-1); overflow-y: auto; overscroll-behavior: contain; }
+/* Without max-content rows, an overflowing scroll grid shrinks rows to the buttons' min-height and clips them. */
+.provider-items { display: grid; grid-auto-rows: max-content; align-content: start; min-height: 0; padding-right: var(--space-1); gap: var(--space-1); overflow-y: auto; overscroll-behavior: contain; }
 .provider-items > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); width: 100%; min-height: 45px; padding: var(--space-2) var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-secondary); cursor: pointer; text-align: left; }
 .provider-items > button:hover, .provider-items > button:focus-visible, .provider-items > button.active { background: var(--color-bg-hover); color: var(--color-text-primary); }
 .provider-items > button > span:first-child { display: grid; min-width: 0; gap: 2px; }
